@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#79b84a;font-family:"Trebuchet MS",system-ui,sans-serif;color:#3d2a17;user-select:none}
+#game{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#game:active{cursor:grabbing}
+#resources,#clock,#settingsBtn,#buildings,#zoom button,#toast,dialog{position:fixed;background:#fff1cc;border:3px solid #8a5a2b;border-radius:12px;box-shadow:0 4px 0 #5c3a1a}
+#resources{top:max(10px,env(safe-area-inset-top));left:10px;display:flex;gap:16px;padding:8px 14px;font-size:14px}
+#clock{top:max(10px,env(safe-area-inset-top));right:68px;padding:8px 12px;font-weight:bold}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #1769c2;outline-offset:2px}
+#settingsBtn{top:max(10px,env(safe-area-inset-top));right:10px;width:46px;height:42px;font-size:20px}
+#buildings{left:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;padding:8px}
+#buildings button{width:76px;padding:6px 2px;background:#f8d98d;border:2px solid #b9823f;border-radius:8px;font-size:12px}
+#buildings button span{display:block;font-size:24px}
+#buildings button[aria-pressed="true"]{background:#9fdc76;border-color:#3f7f2b}
+#zoom{position:fixed;right:10px;bottom:max(14px,env(safe-area-inset-bottom))}
+#zoom button{position:static;display:block;width:46px;height:44px;margin-top:8px;font-size:24px}
+#toast{left:50%;bottom:110px;transform:translateX(-50%);padding:8px 14px;width:max-content;max-width:80vw;display:none}
+dialog{margin:auto;padding:16px 22px;min-width:260px}
+dialog label{display:block;margin:12px 0}
+dialog button{margin:6px 0;padding:8px 14px;background:#f8d98d;border:2px solid #8a5a2b;border-radius:8px}
+#loading{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#8fd0ee;text-align:center;padding:20px}
+#loading div{font-size:64px}
+@media (max-width:700px),(max-height:520px){
+ #resources{right:10px;justify-content:space-between;gap:4px;font-size:12px;padding:6px 8px}
+ #clock{top:auto;bottom:108px;right:auto;left:10px}
+ #settingsBtn{top:auto;bottom:108px}
+ #buildings{top:auto;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);flex-direction:row;max-width:calc(100% - 20px);overflow-x:auto}
+ #buildings button{width:64px;flex:none}
+ #zoom{bottom:165px}
+ #toast{bottom:165px}
+}
