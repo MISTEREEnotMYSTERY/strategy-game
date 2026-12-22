@@ -4,13 +4,13 @@ import * as THREE from 'three';
 let seed = 7;
 const rand = (a = 0, b = 1) => a + (b - a) * ((seed = (seed * 16807) % 2147483647) / 2147483647);
 const mats = {};
-const mat = c => mats[c] ||= new THREE.MeshLambertMaterial({ color: c, flatShading: true });
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const cyl = (t, b, h, s = 10) => new THREE.CylinderGeometry(t, b, h, s);
-const cone = (r, h, s = 8) => new THREE.ConeGeometry(r, h, s);
+export const mat = c => mats[c] ||= new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+export const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+export const cyl = (t, b, h, s = 10) => new THREE.CylinderGeometry(t, b, h, s);
+export const cone = (r, h, s = 8) => new THREE.ConeGeometry(r, h, s);
 const blob = r => new THREE.IcosahedronGeometry(r, 0);
 
-function add(parent, geo, color, x, y, z, cast = true) {
+export function add(parent, geo, color, x, y, z, cast = true) {
   const m = new THREE.Mesh(geo, mat(color));
   m.position.set(x, y, z);
   m.castShadow = cast;
@@ -22,6 +22,7 @@ function add(parent, geo, color, x, y, z, cast = true) {
 const riverX = z => 27 + Math.sin(z * 0.08) * 5;
 const isClear = (x, z) =>
   Math.hypot(x, z) > 17 &&
+  !(x > -34 && x < 18 && Math.abs(z) < 34) && // keep building land clear
   Math.abs(x - riverX(z)) > 6 &&
   Math.hypot(x + 24, z - 20) > 11 &&
   !(Math.abs(z) < 3 && x > 0 && x < 42);
