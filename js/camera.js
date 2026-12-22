@@ -4,7 +4,7 @@ const AZ = Math.PI / 4, EL = Math.atan(1 / Math.SQRT2); // fixed isometric angle
 const LIMIT = 36, MIN = 24, MAX = 72, START = 46;
 const clamp = THREE.MathUtils.clamp;
 
-export function createCamera(canvas) {
+export function createCamera(canvas, input) {
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 900);
   const target = new THREE.Vector3(), goal = new THREE.Vector3();
   const offset = new THREE.Vector3(Math.sin(AZ) * Math.cos(EL), Math.sin(EL), Math.cos(AZ) * Math.cos(EL)).multiplyScalar(300);
@@ -19,20 +19,32 @@ export function createCamera(canvas) {
   const zoom = f => goalSize = clamp(goalSize * f, MIN, MAX);
   const spread = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
 
+  let tap = null, dragging = null; // a tap is one pointer that barely moves
   canvas.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const single = pointers.size === 1;
+    tap = single ? { x: e.clientX, y: e.clientY } : null;
+    dragging = single && input().grab(e.clientX, e.clientY) ? e.pointerId : null;
   });
   canvas.addEventListener('pointermove', e => {
     const p = pointers.get(e.pointerId);
-    if (!p) return;
+    if (!p) { if (e.pointerType === 'mouse') input().hover(e.clientX, e.clientY); return; }
     const before = pointers.size === 2 ? spread() : 0;
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     p.x = e.clientX; p.y = e.clientY;
-    if (pointers.size === 1) pan(dx, dy);
-    else if (before) { zoom(before / Math.max(spread(), 1)); pan(dx / 2, dy / 2); }
+    if (tap && Math.hypot(p.x - tap.x, p.y - tap.y) > 8) tap = null;
+    if (dragging === e.pointerId) input().drag(p.x, p.y);
+    else if (pointers.size === 1) { if (!tap) pan(dx, dy); }
+    else if (before) { dragging = null; zoom(before / Math.max(spread(), 1)); pan(dx / 2, dy / 2); }
   });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => canvas.addEventListener(n, e => pointers.delete(e.pointerId)));
+  canvas.addEventListener('pointerup', e => {
+    if (tap && pointers.has(e.pointerId)) input().tap(e.clientX, e.clientY);
+    tap = dragging = null;
+    pointers.delete(e.pointerId);
+  });
+  ['pointercancel', 'lostpointercapture'].forEach(n => canvas.addEventListener(n, e => pointers.delete(e.pointerId)));
   canvas.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(clamp(e.deltaY, -100, 100) * 0.0015)); }, { passive: false });
   addEventListener('keydown', e => { if (!document.querySelector('dialog[open]')) keys.add(e.key.toLowerCase()); });
   addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
