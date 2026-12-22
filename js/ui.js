@@ -1,27 +1,63 @@
-const BUILDINGS = [['🏠', 'House'], ['🌾', 'Farm'], ['🪚', 'Sawmill'], ['⛏️', 'Quarry'], ['📚', 'Academy']];
+import { BUILDINGS } from './buildings.js';
 const $ = s => document.querySelector(s);
+let timer;
+export function toast(text) {
+  $('#toast').textContent = text;
+  $('#toast').style.display = 'block';
+  clearTimeout(timer);
+  timer = setTimeout(() => $('#toast').style.display = 'none', 2500);
+}
 
-export function setupUI({ onZoom, onReset, onShadows, onMotion }) {
-  let timer;
-  const toast = text => {
-    $('#toast').textContent = text;
-    $('#toast').style.display = 'block';
-    clearTimeout(timer);
-    timer = setTimeout(() => $('#toast').style.display = 'none', 2500);
+export function setupUI({ onZoom, onReset, onShadows, onMotion, getPlacement }) {
+  const open = show => {
+    $('#buildList').hidden = !show;
+    $('#buildToggle').setAttribute('aria-expanded', String(show));
   };
-  BUILDINGS.forEach(([icon, name]) => {
+  $('#buildToggle').onclick = () => open($('#buildList').hidden);
+  for (const [type, def] of Object.entries(BUILDINGS)) {
     const b = document.createElement('button');
-    b.innerHTML = `<span>${icon}</span>${name}`;
-    b.setAttribute('aria-pressed', 'false');
-    b.onclick = () => {
-      document.querySelectorAll('#buildings button').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
-      toast(`${name} selected. Building comes in a later stage.`);
-    };
-    $('#buildings').append(b);
+    b.innerHTML = `<span>${def.icon}</span>${def.name}`;
+    b.onclick = () => { open(false); getPlacement().start(type); };
+    $('#buildList').append(b);
+  }
+  let current = null;
+  const rotate = () => { if (!getPlacement().rotate()) toast('No room to rotate here. Move it first.'); };
+  $('#ok').onclick = () => getPlacement().confirm();
+  $('#cancel').onclick = $('#close').onclick = () => getPlacement().cancel();
+  $('#turn').onclick = $('#rotate').onclick = rotate;
+  $('#move').onclick = () => getPlacement().move();
+  $('#remove').onclick = () => {
+    $('#confirmText').textContent = `Remove this ${BUILDINGS[current.type].name}?`;
+    $('#confirmRemove').returnValue = '';
+    $('#confirmRemove').showModal();
+  };
+  $('#confirmRemove').onclose = e => { if (e.target.returnValue === 'yes') getPlacement().remove(current.id); };
+  addEventListener('keydown', e => {
+    if ($('dialog[open]')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'escape') getPlacement().cancel();
+    else if (k === 'r') rotate();
+    else if (k === 'enter' && e.target.tagName !== 'BUTTON') getPlacement().confirm();
   });
   document.querySelectorAll('[data-zoom]').forEach(b => b.onclick = () => onZoom(+b.dataset.zoom));
   $('#settingsBtn').onclick = () => $('#settings').showModal();
   $('#recentre').onclick = () => { onReset(); $('#settings').close(); };
   $('#shadows').onchange = e => onShadows(e.target.checked);
   $('#motion').onchange = e => onMotion(e.target.checked);
+
+  return function showState({ draft, selected, issue }) {
+    current = selected;
+    $('#placebar').hidden = !draft;
+    $('#panel').hidden = !selected;
+    if (draft) {
+      $('#placeMsg').textContent = issue ? `✖ ${issue}` : `✔ Place ${BUILDINGS[draft.type].name} here`;
+      $('#ok').disabled = !!issue;
+    }
+    if (selected) {
+      const def = BUILDINGS[selected.type];
+      $('#pName').textContent = `${def.icon} ${def.name}`;
+      $('#pDesc').textContent = def.desc;
+      $('#pProd').textContent = def.production;
+    }
+  };
 }
