@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildWorld } from './world.js';
 import { createCamera } from './camera.js';
 import { setupUI } from './ui.js';
+import { createPlacement } from './placement.js';
 
 const canvas = document.querySelector('#game');
 const bar = document.querySelector('#loading progress');
@@ -31,15 +32,23 @@ async function start() {
   const animate = buildWorld(scene);
   await step(85);
 
-  const view = createCamera(canvas);
+  let placement;
+  const view = createCamera(canvas, () => placement);
   let moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelector('#motion').checked = moving;
-  setupUI({
+  const showState = setupUI({
+    getPlacement: () => placement,
     onZoom: view.zoom,
     onReset: view.reset,
     onShadows: on => { sun.castShadow = on; renderer.shadowMap.needsUpdate = true; },
     onMotion: on => moving = on
   });
+
+  placement = createPlacement({
+    scene, camera: view.camera, onState: showState,
+    onChange: () => renderer.shadowMap.needsUpdate = true
+  });
+  view.update(0);
 
   const resize = () => renderer.setSize(innerWidth, innerHeight, false);
   addEventListener('resize', resize);
