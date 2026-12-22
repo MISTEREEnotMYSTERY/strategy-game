@@ -84,33 +84,8 @@ function nature(scene) {
   }
 }
 
-function tower(g, x, z, h, flags) {
-  add(g, cyl(1.5, 1.7, h), 0xd9d3c4, x, h / 2, z);
-  add(g, cone(2.1, 2.8), 0xd8483f, x, h + 1.4, z);
-  add(g, cyl(0.07, 0.07, 2, 5), 0x5c3a1a, x, h + 3.5, z);
-  const flag = add(g, box(1.4, 0.7, 0.08).translate(0.7, 0, 0), 0xffc933, x, h + 4.1, z, false);
-  flags.push(flag);
-}
-
-function base(scene, flags) {
-  const g = new THREE.Group();
-  scene.add(g);
-  add(g, cyl(14, 14.6, 0.5, 8), 0xc9b48a, 0, 0.1, 0, false);
-  add(g, box(7, 5, 6), 0xe8e1cf, 0, 2.8, -1);
-  add(g, cone(5, 3.5, 4), 0x3f6fc4, 0, 7, -1).rotation.y = Math.PI / 4;
-  [[-4.2, -4], [4.2, -4], [-4.2, 2.5], [4.2, 2.5]].forEach(([x, z]) => tower(g, x, z, 6, flags));
-  add(g, box(2, 2.8, 0.3), 0x70431f, 0, 1.7, 2.1);
-  [-1.9, 1.9].forEach(x => add(g, box(1, 1.3, 0.2), 0x5ac8fa, x, 3.6, 2.05));
-  // Low outer wall with gaps for the gates.
-  for (let i = 0; i < 48; i++) {
-    const a = i / 48 * Math.PI * 2;
-    if (Math.abs(Math.sin(a * 2)) < 0.25) continue;
-    add(g, box(1.6, i % 2 ? 1.6 : 2, 0.8), 0xbfb8a8, Math.sin(a) * 12.5, 1, Math.cos(a) * 12.5).rotation.y = a;
-  }
-}
-
 export function buildWorld(scene) {
-  const flags = [], ripples = [];
+  const ripples = [];
   add(scene, new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), 0x79b84a, 0, 0, 0, false);
   add(scene, new THREE.CircleGeometry(38, 48).rotateX(-Math.PI / 2), 0x8aca52, 0, 0.02, 0, false);
   ribbon(scene, 10, 0.04, 0xe8d08a);
@@ -123,16 +98,14 @@ export function buildWorld(scene) {
   [-1.9, 1.9].forEach(z => add(scene, box(11, 0.3, 0.25), 0x70431f, riverX(0), 1.6, z));
   [-5, 0, 5].forEach(x => [-1.9, 1.9].forEach(z => add(scene, box(0.35, 1.4, 0.35), 0x70431f, riverX(0) + x, 1, z)));
   nature(scene);
-  base(scene, flags);
   for (let i = 0; i < 50; i++) {
     const m = add(scene, box(0.15, 0.03, rand(0.8, 2)), 0xbdeeff, 0, 0.14, rand(-90, 90), false);
     ripples.push({ m, off: rand(-3, 3) });
   }
-  return function animate(dt, t) {
+  return function animate(dt) {
     ripples.forEach(({ m, off }) => {
       m.position.z = ((m.position.z + 90 + dt * 3) % 180) - 90;
       m.position.x = riverX(m.position.z) + off;
     });
-    flags.forEach((f, i) => f.rotation.y = Math.sin(t * 3 + i) * 0.3);
   };
 }
