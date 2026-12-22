@@ -6,7 +6,7 @@ export const PLOT = { x0: -16, x1: 8, z0: -16, z1: 16 }; // x1 and z1 are exclus
 export function isLand(cx, cz) {
   if (cx < PLOT.x0 || cx >= PLOT.x1 || cz < PLOT.z0 || cz >= PLOT.z1) return false;
   const x = (cx + 0.5) * CELL, z = (cz + 0.5) * CELL;
-  return Math.hypot(x, z) > 15.5 && Math.hypot(x + 24, z - 20) > 11 && !(x > 0 && Math.abs(z) < 3);
+  return Math.hypot(x + 24, z - 20) > 11 && !(x > 12 && Math.abs(z) < 3);
 }
 export function size(type, rot) {
   const { w, d } = BUILDINGS[type];
