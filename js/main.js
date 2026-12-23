@@ -4,6 +4,7 @@ import { createCamera } from './camera.js';
 import { setupUI } from './ui.js';
 import { createPlacement } from './placement.js';
 import { loadGame } from './store.js';
+import { startClock } from './clock.js';
 
 const canvas = document.querySelector('#game');
 const bar = document.querySelector('#loading progress');
@@ -12,9 +13,6 @@ const step = v => new Promise(done => { bar.value = v; setTimeout(done, 80); });
 function showGame({ state, profile }) {
   const values = [state.gold, state.wood, state.stone, state.food];
   document.querySelectorAll('#resources b').forEach((el, i) => el.textContent = values[i]);
-  const two = n => String(n).padStart(2, '0');
-  document.querySelector('#clock').textContent =
-    `☀️ Day ${state.game_day}, ${two(Math.floor(state.game_minute / 60))}:${two(state.game_minute % 60)}`;
   document.querySelector('#who').textContent = `Player: ${profile.display_name}`;
 }
 
@@ -91,6 +89,7 @@ async function start() {
   });
   await step(100);
   document.querySelector('#loading').remove();
+  startClock(game.state.clock_minutes);
 }
 
 start().catch(err => {

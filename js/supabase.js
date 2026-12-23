@@ -24,7 +24,9 @@ export async function currentUser() {
   return error ? null : data.user;
 }
 
+export const beforeLogout = [];
 export async function logout() {
+  try { await Promise.all(beforeLogout.map(task => task())); } catch { /* log out anyway */ }
   try { await supabase.auth.signOut({ scope: 'local' }); }
   finally {
     localStorage.removeItem('kv-auth'); // clear this device even if offline

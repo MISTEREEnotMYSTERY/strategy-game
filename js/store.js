@@ -5,7 +5,7 @@ const MESSAGES = {
   KV_OUTSIDE: 'That is outside your building land.',
   KV_AUTH: 'Your session ended. Please log in again.'
 };
-async function call(name, args) {
+export async function call(name, args) {
   const { data, error } = await supabase.rpc(name, args).abortSignal(AbortSignal.timeout(12000));
   if (error) {
     console.error(name, error);
