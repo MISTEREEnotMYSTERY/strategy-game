@@ -1,4 +1,4 @@
-# Kingdom Vale (Stage 3)
+# Kingdom Vale (Stage 4)
 
 **First follow SETUP.md** to connect Supabase. Students log in at login.html.
 
@@ -24,4 +24,4 @@ Drag, WASD or arrow keys to pan. Scroll, pinch or +/- to zoom.
 ## Building
 Open Build, pick a building, click or tap the map (or drag the preview), then Confirm.
 R rotates, Enter confirms, Esc cancels. Click a building to move, rotate or remove it.
-The layout is saved in this browser only.
+Each change is saved to your Supabase account.

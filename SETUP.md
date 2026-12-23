@@ -29,3 +29,12 @@ Register, refresh (still logged in), log out, open index.html (sent to login), w
 ## Security note
 The login gate runs in the browser; game files are still downloadable. Passwords are handled only by Supabase Auth.
 When game data is added later, protect every table with Row Level Security.
+
+## Game data (Stage 4)
+1. In Supabase open SQL Editor > New query.
+2. Paste all of supabase/migrations/001_game_state.sql and press Run (once only).
+3. Upload the new code, keeping your filled-in js/config.js.
+
+Check: place, move, rotate and remove a building, refreshing after each. Log in as a second
+player and confirm the land is empty. Turn off the internet, place a building, and confirm
+it says it was not saved. Buildings saved only in the browser before Stage 4 are not imported.
