@@ -1,4 +1,4 @@
-# Kingdom Vale (Stage 4)
+# Kingdom Vale (Stage 5)
 
 **First follow SETUP.md** to connect Supabase. Students log in at login.html.
 

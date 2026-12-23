@@ -38,3 +38,24 @@ When game data is added later, protect every table with Row Level Security.
 Check: place, move, rotate and remove a building, refreshing after each. Log in as a second
 player and confirm the land is empty. Turn off the internet, place a building, and confirm
 it says it was not saved. Buildings saved only in the browser before Stage 4 are not imported.
+
+## Game clock (Stage 5)
+Run supabase/migrations/002_game_clock.sql once in the SQL Editor, then upload the new code.
+
+Make yourself the developer (your own login email), then refresh and open Settings:
+
+    insert into public.app_developers
+    select id from auth.users where email = 'you@example.com';
+
+Remove the testing tools before release:
+
+    drop function public.dev_advance_clock(int);
+    drop function public.is_developer();
+    drop table public.app_developers;
+
+### How it works
+Heartbeat every 10 seconds; a session expires after 30 seconds of silence.
+On each heartbeat the database adds (server now - last heartbeat) seconds as game minutes.
+Example: 25 real seconds confirmed = 25 game minutes.
+An expired gap adds nothing. A new tab replaces the old session, so time is never counted twice.
+A crash or refresh loses at most the few seconds since the last heartbeat.
