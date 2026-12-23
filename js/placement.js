@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { BUILDINGS } from './buildings.js';
 import { CELL, PLOT, isLand, size, centre, originAt, problem } from './grid.js';
 import { makeModel } from './models.js';
+import { loadGame, saveBuilding, removeBuilding, newId } from './store.js';
+import { toast } from './ui.js';
 
-const KEY = `kv-layout-${document.documentElement.dataset.user}`; // separate per account
-
-export function createPlacement({ scene, camera, onChange, onState }) {
-  let list = [], nextId = 1, selected = null, draft = null, pinned = false, ghost = null;
+export function createPlacement({ scene, camera, onChange, onState, buildings }) {
+  let list = [], busy = false, selected = null, draft = null, pinned = false, ghost = null;
   const meshes = new Map();
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point = new THREE.Vector3();
 
@@ -53,10 +53,46 @@ export function createPlacement({ scene, camera, onChange, onState }) {
     else if (current) mark(current, 0xffd21f);
     onState({ draft, selected: draft ? null : current, issue });
   }
-  function save() {
-    try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* keeps working in memory */ }
+  const status = text => document.querySelector('#saveState').textContent = text;
+  function drop(id) {
+    scene.remove(meshes.get(id));
+    meshes.delete(id);
+  }
+  // Redraw from a list of saved records.
+  function sync(rows) {
+    [...meshes.keys()].forEach(drop);
+    list = rows.filter(b => BUILDINGS[b.type]);
+    list.forEach(put);
+    if (draft && meshes.has(draft.id)) meshes.get(draft.id).visible = false;
+    if (!list.some(b => b.id === selected)) selected = null;
     onChange();
   }
+  // Nothing is shown as changed until the database confirms it.
+  async function persist(action, saved) {
+    busy = true;
+    document.body.classList.add('busy');
+    status('⏳ Saving…');
+    try {
+      const value = await action();
+      status('✔ Saved');
+      return { value };
+    } catch (error) {
+      try { // The reply may have been lost, so check what the database really holds.
+        sync((await loadGame()).buildings);
+        if (saved(list)) { status('✔ Saved'); return { value: list.find(b => b.id === draft?.id) }; }
+        status('⚠ Not saved');
+        toast(`Not saved. ${error.message} Please try again.`);
+      } catch {
+        status('⚠ Save not confirmed');
+        toast('Could not confirm the save. Check your internet, then refresh.');
+      }
+      return null;
+    } finally {
+      busy = false;
+      document.body.classList.remove('busy');
+    }
+  }
+  const same = (a, b) => a && a.cx === b.cx && a.cz === b.cz && a.rot === b.rot;
   function put(b) {
     const mesh = model(b.type);
     mesh.userData.id = b.id;
@@ -115,14 +151,21 @@ export function createPlacement({ scene, camera, onChange, onState }) {
       meshes.get(b.id).visible = false;
       startDraft(b, true);
     },
-    confirm() {
+    async confirm() {
       if (!draft || problem(list, draft)) return;
-      const b = { ...draft, id: draft.id ?? nextId++ };
-      const i = list.findIndex(o => o.id === b.id);
-      if (i < 0) { list.push(b); put(b); } else { list[i] = b; place(meshes.get(b.id), b); }
-      endDraft();
-      selected = b.id;
-      save(); refresh();
+      draft.id ??= newId(); // kept for retries, so no duplicates
+      const wanted = { ...draft };
+      const done = await persist(() => saveBuilding(wanted), rows => same(rows.find(b => b.id === wanted.id), wanted));
+      if (done) {
+        const b = done.value;
+        drop(b.id);
+        list = [...list.filter(o => o.id !== b.id), b];
+        endDraft();
+        put(b);
+        selected = b.id;
+        onChange();
+      }
+      refresh();
     },
     cancel() { endDraft(); selected = null; refresh(); },
     rotate() {
@@ -133,19 +176,22 @@ export function createPlacement({ scene, camera, onChange, onState }) {
       if (draft) draft = next;
       else {
         if (problem(list, next)) return false;
-        Object.assign(b, next);
-        place(meshes.get(b.id), b);
-        save();
+        persist(() => saveBuilding(next), rows => same(rows.find(o => o.id === next.id), next)).then(done => {
+          if (done) sync(list.map(o => o.id === next.id ? { ...o, ...next } : o));
+          refresh();
+        });
+        return true;
       }
       refresh();
       return true;
     },
-    remove(id) {
-      scene.remove(meshes.get(id));
-      meshes.delete(id);
-      list = list.filter(b => b.id !== id);
-      selected = null;
-      save(); refresh();
+    async remove(id) {
+      const done = await persist(() => removeBuilding(id), rows => !rows.some(b => b.id === id));
+      if (done) {
+        sync(list.filter(b => b.id !== id));
+        selected = null;
+      }
+      refresh();
     },
     // Input from the camera: these only fire when the gesture is not a pan.
     tap(x, y) {
@@ -165,12 +211,9 @@ export function createPlacement({ scene, camera, onChange, onState }) {
     drag(x, y) { pinned = true; moveDraft(x, y); }
   };
 
-  try {
-    for (const b of JSON.parse(localStorage.getItem(KEY)) || []) {
-      if (!BUILDINGS[b.type] || problem(list, b)) continue;
-      list.push(b); put(b);
-      nextId = Math.max(nextId, b.id + 1);
-    }
-  } catch { /* no saved layout */ }
+  sync(buildings);
+  // Ignore all building input while a save is in progress.
+  for (const [name, fn] of Object.entries(api))
+    api[name] = (...args) => busy ? name === 'rotate' : fn(...args);
   return api;
 }

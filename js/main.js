@@ -3,12 +3,38 @@ import { buildWorld } from './world.js';
 import { createCamera } from './camera.js';
 import { setupUI } from './ui.js';
 import { createPlacement } from './placement.js';
+import { loadGame } from './store.js';
 
 const canvas = document.querySelector('#game');
 const bar = document.querySelector('#loading progress');
 const step = v => new Promise(done => { bar.value = v; setTimeout(done, 80); });
 
+function showGame({ state, profile }) {
+  const values = [state.gold, state.wood, state.stone, state.food];
+  document.querySelectorAll('#resources b').forEach((el, i) => el.textContent = values[i]);
+  const two = n => String(n).padStart(2, '0');
+  document.querySelector('#clock').textContent =
+    `☀️ Day ${state.game_day}, ${two(Math.floor(state.game_minute / 60))}:${two(state.game_minute % 60)}`;
+  document.querySelector('#who').textContent = `Player: ${profile.display_name}`;
+}
+
 async function start() {
+  const message = document.querySelector('#loading p');
+  message.textContent = 'Loading your kingdom…';
+  let game;
+  try { game = await loadGame(); }
+  catch (error) {
+    message.textContent = `Your kingdom could not be loaded. ${error.message}`;
+    const retry = document.createElement('button');
+    retry.textContent = 'Try again';
+    retry.onclick = () => location.reload();
+    const out = document.createElement('button');
+    out.textContent = 'Log out';
+    out.onclick = () => document.querySelector('#logout').click();
+    document.querySelector('#loading').append(retry, out);
+    return;
+  }
+  showGame(game);
   await step(20);
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
@@ -45,7 +71,7 @@ async function start() {
   });
 
   placement = createPlacement({
-    scene, camera: view.camera, onState: showState,
+    scene, camera: view.camera, onState: showState, buildings: game.buildings,
     onChange: () => renderer.shadowMap.needsUpdate = true
   });
   view.update(0);

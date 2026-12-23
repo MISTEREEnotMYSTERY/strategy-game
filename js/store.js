@@ -1,0 +1,34 @@
+import { supabase } from './supabase.js';
+
+const MESSAGES = {
+  KV_OVERLAP: 'Another building is already there.',
+  KV_OUTSIDE: 'That is outside your building land.',
+  KV_AUTH: 'Your session ended. Please log in again.'
+};
+async function call(name, args) {
+  const { data, error } = await supabase.rpc(name, args).abortSignal(AbortSignal.timeout(12000));
+  if (error) {
+    console.error(name, error);
+    throw new Error(MESSAGES[error.message] || 'The database could not be reached or refused the request.');
+  }
+  return data;
+}
+export const toBuilding = r => ({
+  id: r.id, type: r.building_type, cx: r.grid_x, cz: r.grid_y, rot: r.rotation,
+  level: r.level, status: r.construction_status, createdAt: r.created_at
+});
+export async function loadGame() {
+  const game = await call('load_game');
+  return { ...game, buildings: game.buildings.map(toBuilding) };
+}
+export const saveBuilding = async b =>
+  toBuilding(await call('save_building', { p_id: b.id, p_type: b.type, p_x: b.cx, p_y: b.cz, p_rotation: b.rot }));
+export const removeBuilding = id => call('remove_building', { p_id: id });
+
+// Works on plain http too (for testing from a tablet), unlike crypto.randomUUID.
+export function newId() {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 15) | 64;
+  b[8] = (b[8] & 63) | 128;
+  return [...b].map((v, i) => ([4, 6, 8, 10].includes(i) ? '-' : '') + v.toString(16).padStart(2, '0')).join('');
+}

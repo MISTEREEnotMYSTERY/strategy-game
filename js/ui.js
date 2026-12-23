@@ -58,6 +58,8 @@ export function setupUI({ onZoom, onReset, onShadows, onMotion, getPlacement }) 
       $('#pName').textContent = `${def.icon} ${def.name}`;
       $('#pDesc').textContent = def.desc;
       $('#pProd').textContent = def.production;
+      $('#pLevel').textContent = `Level ${selected.level}`;
+      $('#pStatus').textContent = selected.status === 'complete' ? 'Built' : selected.status;
     }
   };
 }
