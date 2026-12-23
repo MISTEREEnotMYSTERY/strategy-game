@@ -31,12 +31,14 @@
   <label><input type="checkbox" id="shadows" checked> Shadows</label>
   <label><input type="checkbox" id="motion" checked> Water movement</label>
   <button id="recentre">Return to base</button>
+  <p id="who"></p>
+  <button id="logout">Log out</button>
   <form method="dialog"><button>Close</button></form>
 </dialog>
 <div id="loading"><div>🏰</div><h1>Kingdom Vale</h1><progress max="100" value="5"></progress><p>Loading the map…</p></div>
 <script>
 if(location.protocol==='file:')document.querySelector('#loading p').textContent='Please start a local server (see README). Opening the file directly will not work.';
 </script>
-<script type="module" src="js/main.js" onerror="document.querySelector('#loading p').textContent='The game could not load. Check your internet connection and refresh.'"></script>
+<script type="module" src="js/guard.js" onerror="document.querySelector('#loading p').textContent='The game could not load. Check your internet connection and refresh.'"></script>
 </body>
 </html>

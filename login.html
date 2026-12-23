@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kingdom Vale: Log in</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="login">
+<main>
+  <div class="crest">🏰</div>
+  <h1>Kingdom Vale</h1>
+  <h2 id="title">Log in</h2>
+  <form id="auth">
+    <label id="emailRow">Email <input id="email" type="email" autocomplete="email" required></label>
+    <label id="passRow"><span id="passLabel">Password</span> <input id="password" type="password" required></label>
+    <label id="againRow">Type the password again <input id="again" type="password" autocomplete="new-password"></label>
+    <p id="msg" role="alert"></p>
+    <button id="submit">Log in</button>
+  </form>
+  <p>
+    <button class="link" data-mode="login">Log in</button>
+    <button class="link" data-mode="register">Create account</button>
+    <button class="link" data-mode="forgot">Forgot password?</button>
+  </p>
+</main>
+<script type="module" src="js/login.js" onerror="document.querySelector('#msg').textContent='Could not load. Check your internet and refresh.'"></script>
+</body>
+</html>
