@@ -3,7 +3,7 @@ import { BUILDINGS } from './buildings.js';
 import { CELL, PLOT, isLand, size, centre, originAt, problem } from './grid.js';
 import { makeModel } from './models.js';
 
-const KEY = 'kv-layout';
+const KEY = `kv-layout-${document.documentElement.dataset.user}`; // separate per account
 
 export function createPlacement({ scene, camera, onChange, onState }) {
   let list = [], nextId = 1, selected = null, draft = null, pinned = false, ghost = null;
