@@ -80,3 +80,5 @@ body.busy #callouts,body.busy #collectAll{pointer-events:none}
 
 #resources i{font-style:normal}
 @media (max-width:700px){ #resources i{display:none} }
+
+#buildings small{display:block;font-size:10px}
