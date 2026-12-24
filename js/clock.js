@@ -25,7 +25,7 @@ export function startClock(savedMinutes, onMinutes = () => {}) {
   function apply(reply) {
     base = reply.minutes;
     at = performance.now();
-    onMinutes(base);
+    onMinutes(base, reply.running);
     running = reply.running;
     note = '';
     render();
