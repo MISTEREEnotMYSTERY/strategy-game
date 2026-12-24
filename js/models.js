@@ -86,10 +86,26 @@ function refine(g, type, w, d, level) {
   }
 }
 
-export function makeModel(type, w, d, level = 1) {
+// Wooden scaffolding marks work in progress.
+function scaffold(g, w, d) {
+  const x = w / 2 - 0.15, z = d / 2 - 0.15;
+  for (const a of [-x, x]) for (const b of [-z, z]) add(g, box(0.18, 3.4, 0.18), 0xc8893f, a, 1.7, b);
+  for (const y of [1.8, 3.3]) {
+    for (const b of [-z, z]) add(g, box(w - 0.2, 0.14, 0.14), 0xffc933, 0, y, b);
+    for (const a of [-x, x]) add(g, box(0.14, 0.14, d - 0.2), 0xffc933, a, y, 0);
+  }
+}
+
+export function makeModel(type, w, d, level = 1, status = 'complete') {
   const g = new THREE.Group();
   add(g, box(w - 0.3, 0.25, d - 0.3), 0xc9b48a, 0, 0.12, 0, false);
   MODELS[type](g, level);
   refine(g, type, w, d, level);
+  if (status === 'constructing') { // half-built on bare earth
+    g.children[0].material = g.children[0].material.clone();
+    g.children[0].material.color.set(0x9a6b3f);
+    g.children.slice(1).forEach(part => { part.position.y *= 0.4; part.scale.y = 0.4; });
+  }
+  if (status !== 'complete') scaffold(g, w, d);
   return g;
 }
