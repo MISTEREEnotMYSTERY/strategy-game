@@ -94,3 +94,6 @@ Test: skip time and collect until a total reaches the limit.
 Test: note your totals, start a Farm (50 wood, 30 s), check the scaffolding and bar, refresh
 (time remaining is kept), log out for a minute and back in (no progress while away).
 The "Start construction" button is the temporary confirmation until maths questions are added.
+
+## Bulk tools (run supabase/migrations/009_bulk.sql once)
+Walls: Build > Wall, tap each spot, then Build. Move many: tap buildings, press Move, tap the destination, Confirm.
