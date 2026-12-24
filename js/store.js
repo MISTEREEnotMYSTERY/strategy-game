@@ -17,7 +17,7 @@ export async function call(name, args) {
 }
 export const toBuilding = r => ({
   id: r.id, type: r.building_type, cx: r.grid_x, cz: r.grid_y, rot: r.rotation,
-  level: r.level, status: r.construction_status, createdAt: r.created_at, stored: r.stored, from: r.produced_from
+  level: r.level, status: r.construction_status, createdAt: r.created_at, stored: r.stored, from: r.produced_from, upgradeEnds: r.upgrade_ends
 });
 export async function loadGame() {
   const game = await call('load_game');
