@@ -33,12 +33,12 @@ dialog button{margin:6px 0;padding:8px 14px;background:#f8d98d;border:2px solid 
 [hidden]{display:none!important}
 #buildList{display:flex;flex-direction:inherit;gap:6px}
 #buildings{max-height:calc(100% - 140px);overflow:auto}
-#panel,#placebar{position:fixed;background:#fff1cc;border:3px solid #8a5a2b;border-radius:12px;box-shadow:0 4px 0 #5c3a1a;padding:10px 14px}
+#panel,#placebar,#bulkbar{position:fixed;background:#fff1cc;border:3px solid #8a5a2b;border-radius:12px;box-shadow:0 4px 0 #5c3a1a;padding:10px 14px}
 #panel{right:10px;top:70px;width:250px;max-height:calc(100% - 200px);overflow:auto;font-size:14px}
 #panel h2{margin:0;font-size:18px}
 #panel p{margin:6px 0}
 #close{float:right}
-#panel button,#placebar button{padding:8px 12px;background:#f8d98d;border:2px solid #8a5a2b;border-radius:8px}
+#panel button,#placebar button,#bulkbar button{padding:8px 12px;background:#f8d98d;border:2px solid #8a5a2b;border-radius:8px}
 #placebar{left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);text-align:center}
 #placebar p{margin:0 0 8px;font-weight:bold}
 #placebar #ok{background:#9fdc76}
@@ -82,3 +82,9 @@ body.busy #callouts,body.busy #collectAll{pointer-events:none}
 @media (max-width:700px){ #resources i{display:none} }
 
 #buildings small{display:block;font-size:10px}
+
+#bulkbar{left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);text-align:center}
+#bulkbar p{margin:0 0 8px;font-weight:bold}
+#bulkbar button:disabled{opacity:.4}
+body.busy #bulkbar{pointer-events:none;opacity:.6}
+@media (max-width:700px),(max-height:520px){ #bulkbar{bottom:170px} }
