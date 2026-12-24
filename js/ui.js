@@ -13,7 +13,14 @@ export function setupUI({ onZoom, onReset, onShadows, onMotion, getPlacement }) 
     $('#buildList').hidden = !show;
     $('#buildToggle').setAttribute('aria-expanded', String(show));
   };
-  $('#buildToggle').onclick = () => open($('#buildList').hidden);
+  $('#buildToggle').onclick = () => {
+    [...$('#buildList').children].forEach((button, i) => { // show how many are built
+      const type = Object.keys(BUILDINGS)[i], { used, max } = getPlacement().count(type);
+      button.innerHTML = `<span>${BUILDINGS[type].icon}</span>${BUILDINGS[type].name}<br>${used}/${max}`;
+      button.disabled = used >= max;
+    });
+    open($('#buildList').hidden);
+  };
   for (const [type, def] of Object.entries(BUILDINGS)) {
     const b = document.createElement('button');
     b.innerHTML = `<span>${def.icon}</span>${def.name}`;
