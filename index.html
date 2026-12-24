@@ -12,7 +12,7 @@
 <div id="callouts"></div>
 <button id="collectAll" disabled>🧺 Collect all</button>
 <header id="resources">
-  <span>🪙 <b>500</b> Gold</span><span>🪵 <b>300</b> Wood</span><span>🪨 <b>200</b> Stone</span><span>🌾 <b>150</b> Food</span>
+  <span>🪙 <b>500</b> <i>Gold</i></span><span>🪵 <b>300</b> <i>Wood</i></span><span>🪨 <b>200</b> <i>Stone</i></span><span>🌾 <b>150</b> <i>Food</i></span>
 </header>
 <div id="clock">☀️ Day 1, 08:00</div>
 <button id="settingsBtn" aria-label="Settings">⚙️</button>
@@ -22,7 +22,7 @@
   <h2 id="pName"></h2><p id="pLevel"></p><p id="pDesc"></p>
   <p><b>Produces:</b> <span id="pProd"></span></p>
   <p><b>Status:</b> <span id="pStatus"></span></p>
-  <div id="econ" hidden><p id="ready"></p><p id="cost"></p><button id="collect">Collect</button> <button id="upgrade">Upgrade</button><hr></div>
+  <div id="econ" hidden><p id="stats"></p><p id="ready"></p><div id="upgrading" hidden><progress id="upBar" max="1"></progress> <span id="upText"></span> <button id="cancelUp">Cancel upgrade</button></div><p id="cost"></p><button id="collect">Collect</button> <button id="upgrade">Upgrade</button><hr></div>
   <button id="move">Move</button> <button id="rotate">Rotate</button> <button id="remove">Remove</button>
 </aside>
 <div id="placebar" hidden><p id="placeMsg" role="status"></p><button id="ok">Confirm</button> <button id="turn">Rotate</button> <button id="cancel">Cancel</button></div>
