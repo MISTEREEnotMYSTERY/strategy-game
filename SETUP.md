@@ -59,3 +59,16 @@ On each heartbeat the database adds (server now - last heartbeat) seconds as gam
 Example: 25 real seconds confirmed = 25 game minutes.
 An expired gap adds nothing. A new tab replaces the old session, so time is never counted twice.
 A crash or refresh loses at most the few seconds since the last heartbeat.
+
+## Resources (Stage 6)
+Run supabase/migrations/003_resources.sql once, then upload the new code.
+To rebalance the game, edit the production_levels table in Supabase.
+Resources update with each heartbeat, so allow up to 10 seconds.
+
+### Testing (developer account, Settings > Developer: skip time)
+1. Place a Gold Mine and select it: Ready is 0.
+2. Skip +1 hour: Ready is 20. Collect: gold rises by 20 and Ready returns to 0.
+3. Skip +1 day: Ready stops at 100 (full).
+4. Upgrade: wood and stone fall by the cost and the level becomes 2.
+5. Collect in two tabs: the same resources are only added once.
+6. Note Ready, log out for 2 minutes and log in: offline time adds nothing.

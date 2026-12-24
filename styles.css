@@ -65,3 +65,5 @@ body.busy #panel,body.busy #placebar,body.busy #buildings{pointer-events:none;op
 
 #resume{position:fixed;left:50%;top:92px;transform:translateX(-50%);padding:8px 14px;background:#9fdc76;border:2px solid #3f7f2b;border-radius:8px}
 @media (max-width:700px),(max-height:520px){ #clock{font-size:12px;max-width:calc(100% - 80px)} }
+
+#panel button:disabled{opacity:.4;cursor:not-allowed}
