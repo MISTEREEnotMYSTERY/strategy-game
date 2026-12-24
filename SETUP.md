@@ -81,3 +81,7 @@ skip +1 hour again (bubble appears), then tap Collect all. Upgrade a building to
 Upgrade times: 1, 3, 7 and 15 minutes of active play. Production pauses while upgrading.
 Balance is in the building_levels and production_levels tables.
 Test: upgrade, watch the bar, or use +1 hour in developer tools to finish early.
+
+## Limits, cancel and walls (run supabase/migrations/006_limits_cancel_walls.sql once)
+Limit per type by Town Hall level: 1: 2, 2-3: 3, 4-5: 4, 6: 5. One Town Hall.
+Walls: 20, 40, 60, 80. Cancelling an upgrade returns 80%.
