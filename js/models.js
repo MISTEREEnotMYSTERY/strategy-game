@@ -4,6 +4,11 @@ import { add, box, cyl, cone } from './world.js';
 const roof = (g, r, h, color, y, x = 0, z = 0) => add(g, cone(r, h, 4), color, x, y, z).rotation.y = Math.PI / 4;
 
 const MODELS = {
+  wall(g, level) {
+    const color = [0xbfb8a8, 0xa9adb8, 0x8f9bb3, 0x7d6f9e, 0xd9b75a][level - 1];
+    add(g, box(2, 1.5, 2), color, 0, 0.9, 0);
+    for (const x of [-0.6, 0.6]) for (const z of [-0.6, 0.6]) add(g, box(0.6, 0.5, 0.6), color, x, 1.9, z);
+  },
   townhall(g) {
     add(g, box(7, 3.4, 6), 0xf2e3c2, 0, 1.9, 0);
     roof(g, 5.2, 2.8, 0x8b4fc0, 5);
@@ -60,7 +65,7 @@ const UPGRADES = {
              g => { add(g, box(1.6, 2.6, 1.4), 0xd9d3c4, -1.7, 3, -1.4); roof(g, 1.4, 1.3, 0x3f6fc4, 4.9, -1.7, -1.4); }]
 };
 function refine(g, type, w, d, level) {
-  if (level < 2) return;
+  if (level < 2 || type === 'wall') return;
   const gold = level > 2;
   add(g, box(w - 0.1, 0.2, d - 0.1), gold ? 0xf2d27a : 0x9a9da6, 0, 0.08, 0, false);
   for (const x of [-1, 1]) for (const z of [-1, 1]) {
@@ -68,6 +73,7 @@ function refine(g, type, w, d, level) {
     add(g, box(0.4, gold ? 1.5 : 1, 0.4), gold ? 0xe8e1cf : 0x8b5a2b, px, gold ? 0.9 : 0.65, pz);
     add(g, new THREE.IcosahedronGeometry(0.28, 0), gold ? 0xffc933 : 0x58a832, px, gold ? 1.85 : 1.35, pz);
   }
+  if (level > 5) add(g, new THREE.OctahedronGeometry(1, 0), 0xffc933, 0, 10.5, 0);
   UPGRADES[type]?.slice(0, level - 1).forEach(build => build(g));
   if (level > 3) for (const x of [-1, 1]) { // banners
     const px = x * (w / 2 - 0.35), pz = d / 2 - 0.35;
@@ -83,7 +89,7 @@ function refine(g, type, w, d, level) {
 export function makeModel(type, w, d, level = 1) {
   const g = new THREE.Group();
   add(g, box(w - 0.3, 0.25, d - 0.3), 0xc9b48a, 0, 0.12, 0, false);
-  MODELS[type](g);
+  MODELS[type](g, level);
   refine(g, type, w, d, level);
   return g;
 }
