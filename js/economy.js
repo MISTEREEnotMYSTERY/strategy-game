@@ -143,6 +143,12 @@ export async function createEconomy({ state, update, getBuildings }) {
     finish();
   }
 
+  $('#cancelUp').onclick = () => {
+    const b = selected;
+    if (b && confirm('Cancel this upgrade? You get 80% of the resources back.'))
+      act(() => call('cancel_upgrade', { p_id: b.id }),
+        reply => reply.cancelled ? 'Upgrade cancelled. 80% returned.' : 'That upgrade had already finished.');
+  };
   $('#collect').onclick = () => one(selected, 'collect');
   $('#upgrade').onclick = () => one(selected, 'upgrade');
   $('#collectAll').onclick = () => act(() => call('collect_all'), reply => `Collected ${reply.collected} resources.`);
