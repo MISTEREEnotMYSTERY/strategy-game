@@ -60,7 +60,7 @@ const UPGRADES = {
              g => { add(g, box(1.6, 2.6, 1.4), 0xd9d3c4, -1.7, 3, -1.4); roof(g, 1.4, 1.3, 0x3f6fc4, 4.9, -1.7, -1.4); }]
 };
 function refine(g, type, w, d, level) {
-  if (level < 2 || !UPGRADES[type]) return;
+  if (level < 2) return;
   const gold = level > 2;
   add(g, box(w - 0.1, 0.2, d - 0.1), gold ? 0xf2d27a : 0x9a9da6, 0, 0.08, 0, false);
   for (const x of [-1, 1]) for (const z of [-1, 1]) {
@@ -68,7 +68,16 @@ function refine(g, type, w, d, level) {
     add(g, box(0.4, gold ? 1.5 : 1, 0.4), gold ? 0xe8e1cf : 0x8b5a2b, px, gold ? 0.9 : 0.65, pz);
     add(g, new THREE.IcosahedronGeometry(0.28, 0), gold ? 0xffc933 : 0x58a832, px, gold ? 1.85 : 1.35, pz);
   }
-  UPGRADES[type].slice(0, level - 1).forEach(build => build(g));
+  UPGRADES[type]?.slice(0, level - 1).forEach(build => build(g));
+  if (level > 3) for (const x of [-1, 1]) { // banners
+    const px = x * (w / 2 - 0.35), pz = d / 2 - 0.35;
+    add(g, box(0.12, 3.6, 0.12), 0x70431f, px, 2, pz);
+    add(g, box(0.7, 1.2, 0.08), level > 4 ? 0x8b4fc0 : 0x3f6fc4, px - x * 0.4, 3.1, pz);
+  }
+  if (level > 4) { // golden crest and crystals
+    add(g, box(w - 0.6, 0.12, 0.3), 0xffc933, 0, 0.3, d / 2 - 0.2);
+    for (const x of [-1, 1]) add(g, new THREE.OctahedronGeometry(0.5, 0), 0x5ff0ff, x * (w / 2 - 0.35), 2.8, -(d / 2 - 0.35));
+  }
 }
 
 export function makeModel(type, w, d, level = 1) {
