@@ -5,7 +5,7 @@ import { makeModel } from './models.js';
 import { loadGame, saveBuilding, removeBuilding, newId } from './store.js';
 import { toast } from './ui.js';
 
-export function createPlacement({ scene, camera, onChange, onState, buildings }) {
+export function createPlacement({ scene, camera, onChange, onState, onSpend, buildings }) {
   let list = [], busy = false, selected = null, draft = null, pinned = false, ghost = null;
   const meshes = new Map();
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point = new THREE.Vector3();
@@ -42,7 +42,7 @@ export function createPlacement({ scene, camera, onChange, onState, buildings })
     mesh.position.set(c.x, 0, c.z);
     mesh.rotation.y = b.rot * Math.PI / 2;
   }
-  const model = ({ type, level }) => makeModel(type, BUILDINGS[type].w * CELL, BUILDINGS[type].d * CELL, level);
+  const model = ({ type, level, status }) => makeModel(type, BUILDINGS[type].w * CELL, BUILDINGS[type].d * CELL, level, status);
 
   function refresh() {
     const current = draft || list.find(b => b.id === selected);
@@ -168,6 +168,7 @@ export function createPlacement({ scene, camera, onChange, onState, buildings })
         put(b);
         selected = b.id;
         onChange();
+        onSpend();
       }
       refresh();
     },
@@ -194,13 +195,14 @@ export function createPlacement({ scene, camera, onChange, onState, buildings })
       if (done) {
         sync(list.filter(b => b.id !== id));
         selected = null;
+        onSpend();
       }
       refresh();
     },
     update(record) {
       const b = list.find(o => o.id === record.id);
       if (b) {
-        const upgraded = b.level !== record.level;
+        const upgraded = b.level !== record.level || b.status !== record.status;
         Object.assign(b, record);
         if (upgraded) { drop(b.id); put(b); onChange(); } // show the new look
         if (draft?.id === b.id) meshes.get(b.id).visible = false;
