@@ -89,3 +89,8 @@ Walls: 20, 40, 60, 80. Cancelling an upgrade returns 80%.
 ## Storage limit (run supabase/migrations/007_storage_cap.sql once)
 Each resource holds 1000, 1500, 2000, 3000, 4000 or 5000 at Town Hall levels 1 to 6.
 Test: skip time and collect until a total reaches the limit.
+
+## Construction (run supabase/migrations/008_construction.sql once)
+Test: note your totals, start a Farm (50 wood, 30 s), check the scaffolding and bar, refresh
+(time remaining is kept), log out for a minute and back in (no progress while away).
+The "Start construction" button is the temporary confirmation until maths questions are added.
