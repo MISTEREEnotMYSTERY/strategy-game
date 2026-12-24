@@ -8,7 +8,7 @@ export function toast(text) {
   timer = setTimeout(() => $('#toast').style.display = 'none', 2500);
 }
 
-export function setupUI({ onZoom, onReset, onShadows, onMotion, getPlacement }) {
+export function setupUI({ onZoom, onReset, onShadows, onMotion, getPlacement, getQuote }) {
   const open = show => {
     $('#buildList').hidden = !show;
     $('#buildToggle').setAttribute('aria-expanded', String(show));
@@ -16,7 +16,7 @@ export function setupUI({ onZoom, onReset, onShadows, onMotion, getPlacement }) 
   $('#buildToggle').onclick = () => {
     [...$('#buildList').children].forEach((button, i) => { // show how many are built
       const type = Object.keys(BUILDINGS)[i], { used, max } = getPlacement().count(type);
-      button.innerHTML = `<span>${BUILDINGS[type].icon}</span>${BUILDINGS[type].name}<br>${used}/${max}`;
+      button.innerHTML = `<span>${BUILDINGS[type].icon}</span>${BUILDINGS[type].name}<br>${used}/${max}<br><small>${getQuote(type).text}</small>`;
       button.disabled = used >= max;
     });
     open($('#buildList').hidden);
@@ -34,7 +34,7 @@ export function setupUI({ onZoom, onReset, onShadows, onMotion, getPlacement }) 
   $('#turn').onclick = $('#rotate').onclick = rotate;
   $('#move').onclick = () => getPlacement().move();
   $('#remove').onclick = () => {
-    $('#confirmText').textContent = `Remove this ${BUILDINGS[current.type].name}?`;
+    $('#confirmText').textContent = `Remove this ${BUILDINGS[current.type].name}?${current.status === 'constructing' ? ' You get 80% of the cost back.' : ''}`;
     $('#confirmRemove').returnValue = '';
     $('#confirmRemove').showModal();
   };
@@ -57,8 +57,11 @@ export function setupUI({ onZoom, onReset, onShadows, onMotion, getPlacement }) 
     $('#placebar').hidden = !draft;
     $('#panel').hidden = !selected;
     if (draft) {
-      $('#placeMsg').textContent = issue ? `✖ ${issue}` : `✔ Place ${BUILDINGS[draft.type].name} here`;
-      $('#ok').disabled = !!issue;
+      // A draft with a level is an existing building being moved, which is free.
+      const price = draft.level ? null : getQuote(draft.type);
+      $('#placeMsg').textContent = issue ? `✖ ${issue}` : `✔ ${BUILDINGS[draft.type].name}${price ? `: ${price.text}` : ''}`;
+      $('#ok').textContent = price ? 'Start construction' : 'Confirm move';
+      $('#ok').disabled = !!issue || price?.ok === false;
     }
     if (selected) {
       const def = BUILDINGS[selected.type];
