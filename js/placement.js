@@ -231,5 +231,6 @@ export function createPlacement({ scene, camera, onChange, onState, buildings })
     api[name] = (...args) => busy ? name === 'rotate' : fn(...args);
   api.buildings = () => draft ? [] : list; // bubbles hide while placing
   api.count = type => ({ used: list.filter(b => b.type === type).length, max: limitFor(list, type) });
+  api.all = () => list;
   return api;
 }

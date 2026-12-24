@@ -58,7 +58,7 @@ async function start() {
   await step(85);
 
   let placement;
-  const economy = await createEconomy({ state: game.state, update: record => placement.update(record), getBuildings: () => placement?.buildings() ?? [] });
+  const economy = await createEconomy({ state: game.state, update: record => placement.update(record), getBuildings: () => placement?.buildings() ?? [], getAll: () => placement?.all() ?? [] });
   const view = createCamera(canvas, () => placement);
   let moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelector('#motion').checked = moving;

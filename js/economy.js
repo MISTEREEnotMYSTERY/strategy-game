@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { supabase } from './supabase.js';
 import { call, loadGame, toBuilding } from './store.js';
-import { centre } from './grid.js';
+import { centre, storageCap } from './grid.js';
 import { toast } from './ui.js';
 
 const $ = s => document.querySelector(s);
@@ -14,7 +14,7 @@ export function pending(b, rule, minutes) {
 }
 const duration = seconds => seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`;
 
-export async function createEconomy({ state, update, getBuildings }) {
+export async function createEconomy({ state, update, getBuildings, getAll }) {
   let minutes = state.clock_minutes, at = performance.now(), running = false;
   let balance = state, selected = null, busy = false, finishing = false, retryAt = 0;
   const [prod, levels] = await Promise.all(['production_levels', 'building_levels'].map(t => supabase.from(t).select('*')));
@@ -32,9 +32,14 @@ export async function createEconomy({ state, update, getBuildings }) {
 
   function showBalance(s) {
     balance = s;
-    ['gold', 'wood', 'stone', 'food'].forEach((k, i) => document.querySelectorAll('#resources b')[i].textContent = s[k]);
+    ['gold', 'wood', 'stone', 'food'].forEach((k, i) => {
+      const el = document.querySelectorAll('#resources b')[i], cap = storageCap(getAll());
+      el.textContent = `${s[k]}/${cap}`;
+      el.style.color = s[k] >= cap ? '#a51d20' : ''; // red when full
+    });
   }
   function render() {
+    showBalance(balance);
     $('#collectAll').disabled = busy || !getBuildings().some(b => ruleFor(b) && pending(b, ruleFor(b), minutes));
     const info = selected && levelFor(selected);
     $('#econ').hidden = !info;
@@ -46,8 +51,9 @@ export async function createEconomy({ state, update, getBuildings }) {
     $('#ready').hidden = $('#collect').hidden = !rule;
     if (rule) {
       const ready = pending(selected, rule, minutes);
-      $('#ready').textContent = `Ready: ${ready} / ${rule.capacity}`;
-      $('#collect').disabled = busy || !ready;
+      const full = balance[rule.resource] >= storageCap(getAll());
+      $('#ready').textContent = `Ready: ${ready} / ${rule.capacity}${full ? ' (your storage is full: upgrade the Town Hall)' : ''}`;
+      $('#collect').disabled = busy || !ready || full;
     }
     const cost = info.upgrade_cost;
     const short = cost && Object.entries(cost).some(([k, v]) => balance[k] < v);
@@ -88,7 +94,7 @@ export async function createEconomy({ state, update, getBuildings }) {
   }
   const one = (b, action) => b && act(
     () => call('economy', { p_id: b.id, p_action: action, p_level: b.level }),
-    reply => action === 'collect' ? `Collected ${reply.collected}.` : 'Upgrade started!');
+    reply => action !== 'collect' ? 'Upgrade started!' : reply.collected ? `Collected ${reply.collected}.` : 'Storage is full. Upgrade your Town Hall.');
 
   async function finish() {
     if (finishing || busy || performance.now() < retryAt) return;
@@ -151,7 +157,7 @@ export async function createEconomy({ state, update, getBuildings }) {
   };
   $('#collect').onclick = () => one(selected, 'collect');
   $('#upgrade').onclick = () => one(selected, 'upgrade');
-  $('#collectAll').onclick = () => act(() => call('collect_all'), reply => `Collected ${reply.collected} resources.`);
+  $('#collectAll').onclick = () => act(() => call('collect_all'), reply => `Collected ${reply.collected} resources. Anything over your storage limit stays in the buildings.`);
   showBalance(state);
   return {
     frame,
