@@ -1,6 +1,8 @@
 import { supabase } from './supabase.js';
 
 const MESSAGES = {
+  KV_POOR: 'Not enough resources.',
+  KV_MAX: 'This building is at its top level.',
   KV_OVERLAP: 'Another building is already there.',
   KV_OUTSIDE: 'That is outside your building land.',
   KV_AUTH: 'Your session ended. Please log in again.'
@@ -15,7 +17,7 @@ export async function call(name, args) {
 }
 export const toBuilding = r => ({
   id: r.id, type: r.building_type, cx: r.grid_x, cz: r.grid_y, rot: r.rotation,
-  level: r.level, status: r.construction_status, createdAt: r.created_at
+  level: r.level, status: r.construction_status, createdAt: r.created_at, stored: r.stored, from: r.produced_from
 });
 export async function loadGame() {
   const game = await call('load_game');

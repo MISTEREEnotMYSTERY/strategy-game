@@ -8,7 +8,7 @@ export function format(total) {
   return `${hour >= 6 && hour < 18 ? '☀️' : '🌙'} Day ${day}, ${hour % 12 || 12}:${minute} ${hour < 12 ? 'a.m.' : 'p.m.'}`;
 }
 
-export function startClock(savedMinutes) {
+export function startClock(savedMinutes, onMinutes = () => {}) {
   let session = null, stopped = false, running = false, note = 'Connecting';
   let base = savedMinutes, at = performance.now(), shown = savedMinutes;
   let queue = Promise.resolve(), waiting = false;
@@ -25,6 +25,7 @@ export function startClock(savedMinutes) {
   function apply(reply) {
     base = reply.minutes;
     at = performance.now();
+    onMinutes(base);
     running = reply.running;
     note = '';
     render();
@@ -82,6 +83,7 @@ export function startClock(savedMinutes) {
     tools.querySelectorAll('button').forEach(b => b.onclick = () => run(async () => {
       try {
         base = await call('dev_advance_clock', { p_minutes: Number(b.dataset.minutes) });
+        onMinutes(base);
         at = performance.now();
         render();
       } catch { note = 'developer tool failed'; }

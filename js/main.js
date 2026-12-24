@@ -5,6 +5,7 @@ import { setupUI } from './ui.js';
 import { createPlacement } from './placement.js';
 import { loadGame } from './store.js';
 import { startClock } from './clock.js';
+import { createEconomy } from './economy.js';
 
 const canvas = document.querySelector('#game');
 const bar = document.querySelector('#loading progress');
@@ -57,6 +58,7 @@ async function start() {
   await step(85);
 
   let placement;
+  const economy = await createEconomy({ state: game.state, update: record => placement.update(record) });
   const view = createCamera(canvas, () => placement);
   let moving = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   document.querySelector('#motion').checked = moving;
@@ -69,7 +71,7 @@ async function start() {
   });
 
   placement = createPlacement({
-    scene, camera: view.camera, onState: showState, buildings: game.buildings,
+    scene, camera: view.camera, onState: s => { showState(s); economy.select(s.selected); }, buildings: game.buildings,
     onChange: () => renderer.shadowMap.needsUpdate = true
   });
   view.update(0);
@@ -89,7 +91,7 @@ async function start() {
   });
   await step(100);
   document.querySelector('#loading').remove();
-  startClock(game.state.clock_minutes);
+  startClock(game.state.clock_minutes, economy.tick);
 }
 
 start().catch(err => {

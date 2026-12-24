@@ -193,6 +193,11 @@ export function createPlacement({ scene, camera, onChange, onState, buildings })
       }
       refresh();
     },
+    update(record) {
+      const b = list.find(o => o.id === record.id);
+      if (b) Object.assign(b, record);
+      refresh();
+    },
     // Input from the camera: these only fire when the gesture is not a pan.
     tap(x, y) {
       if (draft) { pinned = true; moveDraft(x, y); return; }
