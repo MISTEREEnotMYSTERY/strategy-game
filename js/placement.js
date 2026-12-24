@@ -199,6 +199,7 @@ export function createPlacement({ scene, camera, onChange, onState, buildings })
         const upgraded = b.level !== record.level;
         Object.assign(b, record);
         if (upgraded) { drop(b.id); put(b); onChange(); } // show the new look
+        if (draft?.id === b.id) meshes.get(b.id).visible = false;
       }
       refresh();
     },
