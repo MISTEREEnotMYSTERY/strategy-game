@@ -27,6 +27,7 @@ export function setupUI({ onZoom, onReset, onShadows, onMotion, getPlacement, ge
     b.onclick = () => { open(false); getPlacement().start(type); };
     $('#buildList').append(b);
   }
+  $('#multi').onclick = () => { open(false); getPlacement().multiMove(); };
   let current = null;
   const rotate = () => { if (!getPlacement().rotate()) toast('No room to rotate here. Move it first.'); };
   $('#ok').onclick = () => getPlacement().confirm();
