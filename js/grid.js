@@ -33,3 +33,10 @@ export function problem(list, b) {
   });
   return hit ? 'Overlaps another building' : '';
 }
+
+// Building limits depend on the Town Hall level. The database enforces the same rules.
+export function limitFor(list, type) {
+  const hall = Math.max(1, ...list.filter(b => b.type === 'townhall').map(b => b.level));
+  const each = hall >= 6 ? 5 : hall >= 4 ? 4 : hall >= 2 ? 3 : 2;
+  return type === 'townhall' ? 1 : type === 'wall' ? (each - 1) * 20 : each;
+}
