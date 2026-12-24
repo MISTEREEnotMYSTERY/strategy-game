@@ -64,6 +64,7 @@ async function start() {
   document.querySelector('#motion').checked = moving;
   const showState = setupUI({
     getPlacement: () => placement,
+    getQuote: type => economy.quote(type),
     onZoom: view.zoom,
     onReset: view.reset,
     onShadows: on => { sun.castShadow = on; renderer.shadowMap.needsUpdate = true; },
@@ -71,7 +72,7 @@ async function start() {
   });
 
   placement = createPlacement({
-    scene, camera: view.camera, onState: s => { showState(s); economy.select(s.selected); }, buildings: game.buildings,
+    scene, camera: view.camera, onState: s => { showState(s); economy.select(s.selected); }, buildings: game.buildings, onSpend: economy.refresh,
     onChange: () => renderer.shadowMap.needsUpdate = true
   });
   view.update(0);
