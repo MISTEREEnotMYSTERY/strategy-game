@@ -42,7 +42,7 @@ export function createPlacement({ scene, camera, onChange, onState, buildings })
     mesh.position.set(c.x, 0, c.z);
     mesh.rotation.y = b.rot * Math.PI / 2;
   }
-  const model = type => makeModel(type, BUILDINGS[type].w * CELL, BUILDINGS[type].d * CELL);
+  const model = ({ type, level }) => makeModel(type, BUILDINGS[type].w * CELL, BUILDINGS[type].d * CELL, level);
 
   function refresh() {
     const current = draft || list.find(b => b.id === selected);
@@ -94,7 +94,7 @@ export function createPlacement({ scene, camera, onChange, onState, buildings })
   }
   const same = (a, b) => a && a.cx === b.cx && a.cz === b.cz && a.rot === b.rot;
   function put(b) {
-    const mesh = model(b.type);
+    const mesh = model(b);
     mesh.userData.id = b.id;
     place(mesh, b);
     scene.add(mesh);
@@ -112,7 +112,7 @@ export function createPlacement({ scene, camera, onChange, onState, buildings })
     endDraft();
     draft = { ...b };
     pinned = !!at;
-    ghost = model(b.type);
+    ghost = model(b);
     ghost.traverse(o => {
       if (!o.isMesh) return;
       o.material = o.material.clone();
@@ -195,7 +195,11 @@ export function createPlacement({ scene, camera, onChange, onState, buildings })
     },
     update(record) {
       const b = list.find(o => o.id === record.id);
-      if (b) Object.assign(b, record);
+      if (b) {
+        const upgraded = b.level !== record.level;
+        Object.assign(b, record);
+        if (upgraded) { drop(b.id); put(b); onChange(); } // show the new look
+      }
       refresh();
     },
     // Input from the camera: these only fire when the gesture is not a pan.
@@ -220,5 +224,6 @@ export function createPlacement({ scene, camera, onChange, onState, buildings })
   // Ignore all building input while a save is in progress.
   for (const [name, fn] of Object.entries(api))
     api[name] = (...args) => busy ? name === 'rotate' : fn(...args);
+  api.buildings = () => draft ? [] : list; // bubbles hide while placing
   return api;
 }

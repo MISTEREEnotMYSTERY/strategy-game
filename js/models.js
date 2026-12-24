@@ -47,9 +47,34 @@ const MODELS = {
   }
 };
 
-export function makeModel(type, w, d) {
+// Extra detail for each upgrade. Everything stays inside the footprint.
+const UPGRADES = {
+  goldmine: [g => { add(g, box(1, 0.6, 0.8), 0x70431f, -1.8, 0.8, 2.2); add(g, box(0.8, 0.3, 0.6), 0xffd21f, -1.8, 1.25, 2.2); },
+             g => { roof(g, 1.9, 1, 0xffc933, 3.2, 0, 2); add(g, cone(0.5, 1.3, 5), 0xffd21f, 0, 4.8, -0.4); }],
+  lumber:   [g => { add(g, box(0.5, 1.6, 0.5), 0x8f939c, -2, 3.6, -0.7); add(g, box(1.6, 0.5, 0.8), 0xe0a85c, 1.5, 0.5, 1.4); },
+             g => { add(g, box(2.4, 0.2, 2), 0x2f8f57, 1.5, 3, 0); [0.5, 2.5].forEach(x => add(g, box(0.2, 2.8, 0.2), 0x70431f, x, 1.5, -0.9)); }],
+  farm:     [g => { for (let x = -3.6; x <= 3.6; x += 1.2) add(g, box(0.2, 0.9, 0.2), 0xf7f0e0, x, 0.7, 2.75); add(g, box(7.4, 0.15, 0.1), 0xf7f0e0, 0, 0.9, 2.75); },
+             g => { add(g, cyl(0.5, 0.8, 3.6, 8), 0xf2e3c2, -2.6, 2, 1.4); roof(g, 0.9, 0.9, 0xd8483f, 4.2, -2.6, 1.4);
+                    [0.8, -0.8].forEach(a => add(g, box(0.3, 3, 0.1), 0xffffff, -2.6, 3.4, 2.2).rotation.z = a); }],
+  quarry:   [g => { [[1.2, 1.9], [2.2, 1.9], [1.7, 0.9]].forEach(([x, z]) => add(g, box(0.8, 0.8, 0.8), 0xe2e6ec, x, 0.7, z)); },
+             g => { add(g, box(1.6, 2.6, 1.4), 0xd9d3c4, -1.7, 3, -1.4); roof(g, 1.4, 1.3, 0x3f6fc4, 4.9, -1.7, -1.4); }]
+};
+function refine(g, type, w, d, level) {
+  if (level < 2 || !UPGRADES[type]) return;
+  const gold = level > 2;
+  add(g, box(w - 0.1, 0.2, d - 0.1), gold ? 0xf2d27a : 0x9a9da6, 0, 0.08, 0, false);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) {
+    const px = x * (w / 2 - 0.35), pz = z * (d / 2 - 0.35);
+    add(g, box(0.4, gold ? 1.5 : 1, 0.4), gold ? 0xe8e1cf : 0x8b5a2b, px, gold ? 0.9 : 0.65, pz);
+    add(g, new THREE.IcosahedronGeometry(0.28, 0), gold ? 0xffc933 : 0x58a832, px, gold ? 1.85 : 1.35, pz);
+  }
+  UPGRADES[type].slice(0, level - 1).forEach(build => build(g));
+}
+
+export function makeModel(type, w, d, level = 1) {
   const g = new THREE.Group();
   add(g, box(w - 0.3, 0.25, d - 0.3), 0xc9b48a, 0, 0.12, 0, false);
   MODELS[type](g);
+  refine(g, type, w, d, level);
   return g;
 }
