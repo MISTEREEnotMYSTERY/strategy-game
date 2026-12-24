@@ -23,11 +23,11 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
   const ruleFor = b => find(prod, b), levelFor = b => find(levels, b);
   const defFor = type => defs.data?.find(d => d.type === type);
   // Cost and time shown before building. The database makes the real check.
-  function quote(type) {
+  function quote(type, count = 1) {
     const def = defFor(type);
     if (!def) return { text: '', ok: false };
     const free = ['goldmine', 'lumber'].includes(type) && !getAll().some(b => b.type === type);
-    const cost = free ? [] : Object.entries(def.build_cost);
+    const cost = free ? [] : Object.entries(def.build_cost).map(([k, v]) => [k, v * count]);
     const ok = cost.every(([k, v]) => balance[k] >= v);
     const price = cost.map(([k, v]) => `${v} ${ICONS[k]}`).join(' ') || 'Free';
     return { ok, text: `${price} · ⏱ ${duration(def.build_minutes)}${ok ? '' : ' (not enough resources)'}` };
