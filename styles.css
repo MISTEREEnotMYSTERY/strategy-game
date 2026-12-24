@@ -67,3 +67,11 @@ body.busy #panel,body.busy #placebar,body.busy #buildings{pointer-events:none;op
 @media (max-width:700px),(max-height:520px){ #clock{font-size:12px;max-width:calc(100% - 80px)} }
 
 #panel button:disabled{opacity:.4;cursor:not-allowed}
+
+#collectAll{position:fixed;left:10px;top:64px;padding:8px 12px;background:#9fdc76;border:2px solid #3f7f2b;border-radius:10px;font-weight:bold}
+#collectAll:disabled{opacity:.5;cursor:default}
+#callouts button{position:fixed;left:0;top:0;width:46px;height:46px;font-size:24px;background:#fff1cc;border:3px solid #8a5a2b;border-radius:50% 50% 50% 6px;box-shadow:0 3px 6px #0005}
+body.busy #callouts,body.busy #collectAll{pointer-events:none}
+
+#callouts progress{position:fixed;left:0;top:0;width:70px;height:12px;pointer-events:none}
+#upBar{width:100%}
