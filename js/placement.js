@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BUILDINGS } from './buildings.js';
-import { CELL, PLOT, isLand, size, centre, originAt, problem } from './grid.js';
+import { CELL, PLOT, isLand, size, centre, originAt, problem, limitFor } from './grid.js';
 import { makeModel } from './models.js';
 import { loadGame, saveBuilding, removeBuilding, newId } from './store.js';
 import { toast } from './ui.js';
@@ -134,6 +134,10 @@ export function createPlacement({ scene, camera, onChange, onState, buildings })
 
   const api = {
     start(type) {
+      if (list.filter(b => b.type === type).length >= limitFor(list, type)) {
+        toast(type === 'townhall' ? 'You can only build one Town Hall.' : 'Limit reached. Upgrade your Town Hall to build more.');
+        return;
+      }
       selected = null;
       aim(innerWidth / 2, innerHeight / 2);
       // Begin at the free spot nearest the middle of the screen.
@@ -226,5 +230,6 @@ export function createPlacement({ scene, camera, onChange, onState, buildings })
   for (const [name, fn] of Object.entries(api))
     api[name] = (...args) => busy ? name === 'rotate' : fn(...args);
   api.buildings = () => draft ? [] : list; // bubbles hide while placing
+  api.count = type => ({ used: list.filter(b => b.type === type).length, max: limitFor(list, type) });
   return api;
 }
