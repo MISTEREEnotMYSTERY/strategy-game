@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { BUILDINGS } from './buildings.js';
 import { CELL, PLOT, isLand, size, centre, originAt, problem, limitFor } from './grid.js';
 import { makeModel } from './models.js';
+import { createBulk } from './bulk.js';
 import { loadGame, saveBuilding, removeBuilding, newId } from './store.js';
 import { toast } from './ui.js';
 
-export function createPlacement({ scene, camera, onChange, onState, onSpend, buildings }) {
+export function createPlacement({ scene, camera, onChange, onState, onSpend, getQuote, buildings }) {
   let list = [], busy = false, selected = null, draft = null, pinned = false, ghost = null;
   const meshes = new Map();
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point = new THREE.Vector3();
@@ -108,23 +109,33 @@ export function createPlacement({ scene, camera, onChange, onState, onSpend, bui
     if (old) old.visible = true;
     draft = ghost = null;
   }
-  function startDraft(b, at) {
-    endDraft();
-    draft = { ...b };
-    pinned = !!at;
-    ghost = model(b);
+  function seeThrough(b) {
+    const ghost = model(b);
     ghost.traverse(o => {
       if (!o.isMesh) return;
       o.material = o.material.clone();
       Object.assign(o.material, { transparent: true, opacity: 0.55, depthWrite: false });
       o.castShadow = false;
     });
+    return ghost;
+  }
+  function startDraft(b, at) {
+    endDraft();
+    draft = { ...b };
+    pinned = !!at;
+    ghost = seeThrough(b);
     scene.add(ghost);
     refresh();
   }
   function aim(x, y) {
     ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
     return ray.ray.intersectPlane(ground, point);
+  }
+  function pick(x, y) {
+    aim(x, y);
+    let hit = ray.intersectObjects([...meshes.values()], true)[0]?.object;
+    while (hit && !hit.userData.id) hit = hit.parent;
+    return hit?.userData.id ?? null;
   }
   function moveDraft(x, y) {
     if (!aim(x, y)) return;
@@ -212,10 +223,7 @@ export function createPlacement({ scene, camera, onChange, onState, onSpend, bui
     // Input from the camera: these only fire when the gesture is not a pan.
     tap(x, y) {
       if (draft) { pinned = true; moveDraft(x, y); return; }
-      aim(x, y);
-      let hit = ray.intersectObjects([...meshes.values()], true)[0]?.object;
-      while (hit && !hit.userData.id) hit = hit.parent;
-      selected = hit?.userData.id ?? null;
+      selected = pick(x, y);
       refresh();
     },
     hover(x, y) { if (draft && !pinned) moveDraft(x, y); },
@@ -228,10 +236,35 @@ export function createPlacement({ scene, camera, onChange, onState, onSpend, bui
   };
 
   sync(buildings);
+  const bulk = createBulk({
+    scene, place, pick, aim, persist, sync, onSpend, quote: getQuote, ghost: seeThrough,
+    list: () => list,
+    grid: on => grid.visible = on,
+    hide: id => { const m = meshes.get(id); if (m) { m.visible = false; onChange(); } }, // redraw shadows
+    show: id => { const m = meshes.get(id); if (m) { m.visible = true; onChange(); } },
+    newPlate: () => new THREE.Mesh(flat(1, 1), marker.material.clone()),
+    plate(plate, b, color) {
+      const s = size(b.type, b.rot), c = centre(b);
+      plate.scale.set(s.w * CELL, 1, s.d * CELL);
+      plate.position.set(c.x, 0.3, c.z);
+      plate.material.color.set(color);
+    }
+  });
+  // While bulk mode is on, map input goes to it.
+  const wrap = (name, fn) => { const normal = api[name]; api[name] = (...args) => bulk.active ? fn(...args) : normal(...args); };
+  wrap('tap', (x, y) => bulk.tap(x, y));
+  wrap('confirm', () => bulk.confirm());
+  wrap('cancel', () => bulk.stop());
+  wrap('hover', () => {});
+  wrap('grab', () => false);
+  wrap('rotate', () => true);
+  const startSingle = api.start;
+  api.start = type => { bulk.stop(); if (type !== 'wall') return startSingle(type); api.cancel(); bulk.start('walls'); };
+  api.multiMove = () => { bulk.stop(); api.cancel(); bulk.start('move'); };
   // Ignore all building input while a save is in progress.
   for (const [name, fn] of Object.entries(api))
     api[name] = (...args) => busy ? name === 'rotate' : fn(...args);
-  api.buildings = () => draft ? [] : list; // bubbles hide while placing
+  api.buildings = () => draft || bulk.active ? [] : list; // bubbles hide while placing
   api.count = type => ({ used: list.filter(b => b.type === type).length, max: limitFor(list, type) });
   api.all = () => list;
   return api;
