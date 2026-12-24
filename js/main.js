@@ -72,7 +72,7 @@ async function start() {
   });
 
   placement = createPlacement({
-    scene, camera: view.camera, onState: s => { showState(s); economy.select(s.selected); }, buildings: game.buildings, onSpend: economy.refresh,
+    scene, camera: view.camera, onState: s => { showState(s); economy.select(s.selected); }, buildings: game.buildings, onSpend: economy.refresh, getQuote: economy.quote,
     onChange: () => renderer.shadowMap.needsUpdate = true
   });
   view.update(0);
