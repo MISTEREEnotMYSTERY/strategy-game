@@ -8,7 +8,7 @@ import { toast } from './ui.js';
 const $ = s => document.querySelector(s);
 const ICONS = { gold: '🪙', wood: '🪵', stone: '🪨', food: '🌾' };
 export function pending(b, rule, minutes) {
-  if (b.status === 'upgrading') return b.stored;
+  if (b.status !== 'complete') return b.stored;
   const cycles = Math.floor(Math.max(0, minutes - b.from) / rule.interval_minutes);
   return Math.min(rule.capacity, b.stored + cycles * rule.amount);
 }
@@ -17,15 +17,26 @@ const duration = seconds => seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seco
 export async function createEconomy({ state, update, getBuildings, getAll }) {
   let minutes = state.clock_minutes, at = performance.now(), running = false;
   let balance = state, selected = null, busy = false, finishing = false, retryAt = 0;
-  const [prod, levels] = await Promise.all(['production_levels', 'building_levels'].map(t => supabase.from(t).select('*')));
-  if (prod.error || levels.error) toast('Building details could not be loaded. Please refresh.');
+  const [prod, levels, defs] = await Promise.all(['production_levels', 'building_levels', 'building_definitions'].map(t => supabase.from(t).select('*')));
+  if (prod.error || levels.error || defs.error) toast('Building details could not be loaded. Please refresh.');
   const find = (res, b) => res.data?.find(r => r.type === b.type && r.level === b.level);
   const ruleFor = b => find(prod, b), levelFor = b => find(levels, b);
+  const defFor = type => defs.data?.find(d => d.type === type);
+  // Cost and time shown before building. The database makes the real check.
+  function quote(type) {
+    const def = defFor(type);
+    if (!def) return { text: '', ok: false };
+    const free = ['goldmine', 'lumber'].includes(type) && !getAll().some(b => b.type === type);
+    const cost = free ? [] : Object.entries(def.build_cost);
+    const ok = cost.every(([k, v]) => balance[k] >= v);
+    const price = cost.map(([k, v]) => `${v} ${ICONS[k]}`).join(' ') || 'Free';
+    return { ok, text: `${price} · ⏱ ${duration(def.build_minutes)}${ok ? '' : ' (not enough resources)'}` };
+  }
   const bubbles = new Map(), bars = new Map(), point = new THREE.Vector3();
   // Smooths the progress bar between heartbeats. Display only.
   const estimate = () => minutes + (running ? Math.min((performance.now() - at) / 1000, 10) : 0);
   function progress(b) {
-    const total = levelFor(b)?.upgrade_minutes || 1;
+    const total = (b.status === 'constructing' ? defFor(b.type)?.build_minutes : levelFor(b)?.upgrade_minutes) || 1;
     const left = Math.max(0, b.upgradeEnds - estimate());
     return { done: Math.min(1, 1 - left / total), text: left > 0 ? `${duration(Math.ceil(left))} left` : 'Finishing…' };
   }
@@ -44,11 +55,13 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
     const info = selected && levelFor(selected);
     $('#econ').hidden = !info;
     if (!info) return;
-    const rule = ruleFor(selected), upgrading = selected.status === 'upgrading';
+    const building = selected.status === 'constructing', upgrading = selected.status !== 'complete';
+    const rule = ruleFor(selected);
     $('#stats').textContent = `❤️ HP ${info.hp}${info.dps ? ` · ⚔️ ${info.dps} damage per second` : ''}`;
-    $('#pStatus').textContent = upgrading ? `Upgrading to level ${selected.level + 1}` : 'Built';
+    $('#pStatus').textContent = building ? 'Under construction' : upgrading ? `Upgrading to level ${selected.level + 1}` : 'Built';
     $('#pProd').textContent = rule ? `${rule.amount} ${rule.resource} every ${rule.interval_minutes} game minutes` : 'Nothing';
-    $('#ready').hidden = $('#collect').hidden = !rule;
+    $('#ready').hidden = $('#collect').hidden = !rule || building;
+    $('#cancelUp').hidden = building;
     if (rule) {
       const ready = pending(selected, rule, minutes);
       const full = balance[rule.resource] >= storageCap(getAll());
@@ -98,10 +111,10 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
 
   async function finish() {
     if (finishing || busy || performance.now() < retryAt) return;
-    if (!getBuildings().some(b => b.status === 'upgrading' && b.upgradeEnds <= minutes)) return;
+    if (!getBuildings().some(b => b.status !== 'complete' && b.upgradeEnds <= minutes)) return;
     finishing = true;
     retryAt = performance.now() + 5000;
-    try { apply(await call('finish_upgrades')); toast('Upgrade complete!'); }
+    try { apply(await call('finish_upgrades')); toast('Work complete!'); }
     catch { /* tried again shortly */ }
     finishing = false;
     render();
@@ -122,7 +135,7 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
       keep.add(el);
     };
     for (const b of getBuildings()) {
-      if (b.status === 'upgrading') {
+      if (b.status !== 'complete') {
         const el = marker(bars, b.id, () => Object.assign(document.createElement('progress'), { max: 1 }));
         el.value = progress(b).done;
         move(el, b, 35, 20);
@@ -141,7 +154,7 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
     }
     for (const map of [bubbles, bars])
       for (const [id, el] of map) if (!keep.has(el)) { el.remove(); map.delete(id); }
-    if (selected?.status === 'upgrading') {
+    if (selected && selected.status !== 'complete') {
       const p = progress(selected);
       $('#upBar').value = p.done;
       $('#upText').textContent = p.text;
@@ -161,6 +174,11 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
   showBalance(state);
   return {
     frame,
+    quote,
+    async refresh() {
+      try { showBalance((await loadGame()).state); render(); }
+      catch { toast('Totals could not be updated. Please refresh.'); }
+    },
     select(b) { selected = b; render(); },
     tick(m, isRunning = running) { minutes = m; running = isRunning; at = performance.now(); render(); }
   };
