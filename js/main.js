@@ -97,5 +97,7 @@ async function start() {
 
 start().catch(err => {
   console.error(err);
-  document.querySelector('#loading p').textContent = 'This device could not start 3D graphics. Try an up-to-date browser.';
+  document.querySelector('#loading p').textContent = /webgl/i.test(err.message)
+    ? 'This device could not start 3D graphics. Turn on hardware acceleration or try another browser.'
+    : `The game could not start. Error: ${err.message}`;
 });
