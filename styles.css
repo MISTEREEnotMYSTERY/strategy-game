@@ -72,8 +72,3 @@ body.busy #panel,body.busy #placebar,body.busy #buildings{pointer-events:none;op
 #collectAll:disabled{opacity:.5;cursor:default}
 #callouts button{position:fixed;left:0;top:0;width:46px;height:46px;font-size:24px;background:#fff1cc;border:3px solid #8a5a2b;border-radius:50% 50% 50% 6px;box-shadow:0 3px 6px #0005}
 body.busy #callouts,body.busy #collectAll{pointer-events:none}
-
-#callouts progress{position:fixed;left:0;top:0;width:70px;height:12px;pointer-events:none}
-#upBar{width:100%}
-
-#buildings button:disabled{opacity:.45;cursor:not-allowed}
