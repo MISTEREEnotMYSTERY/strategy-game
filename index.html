@@ -27,6 +27,12 @@
   <button id="move">Move</button> <button id="rotate">Rotate</button> <button id="remove">Remove</button>
 </aside>
 <div id="placebar" hidden><p id="placeMsg" role="status"></p><button id="ok">Confirm</button> <button id="turn">Rotate</button> <button id="cancel">Cancel</button></div>
+<dialog id="guide" aria-label="Building guide">
+  <form method="dialog"><button>✕ Close</button></form>
+  <h2>Building guide</h2>
+  <div id="guideTabs"></div>
+  <div id="guideGrid"></div>
+</dialog>
 <dialog id="confirmRemove"><form method="dialog"><p id="confirmText"></p><button value="no">Keep it</button> <button value="yes">Remove</button></form></dialog>
 <div id="zoom"><button data-zoom="0.8" aria-label="Zoom in">+</button><button data-zoom="1.25" aria-label="Zoom out">−</button></div>
 <button id="resume" hidden>▶ Play here</button>
@@ -37,6 +43,7 @@
   <label><input type="checkbox" id="shadows" checked> Shadows</label>
   <label><input type="checkbox" id="motion" checked> Water movement</label>
   <button id="recentre">Return to base</button>
+  <button id="guideBtn">🖼️ Building guide</button>
   <p id="who"></p>
   <div id="devClock" hidden><p>Developer: skip time</p><button data-minutes="60">+1 hour</button> <button data-minutes="1440">+1 day</button></div>
   <button id="logout">Log out</button>
