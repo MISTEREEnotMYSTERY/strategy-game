@@ -100,3 +100,7 @@ body.busy #bulkbar{pointer-events:none;opacity:.6}
 #guideGrid img{width:100%;display:block}
 
 #cost .short{color:#c4161c;font-weight:bold}
+
+.login select{width:100%;padding:8px;font-size:16px}
+#explain{text-align:left}
+#timeline svg{width:100%;height:auto;background:#fff;border-radius:8px}
