@@ -1,5 +1,5 @@
 // Multi-wall building, and drag-to-move for any number of buildings.
-import { CELL, problem, centre, originAt, limitFor } from './grid.js';
+import { CELL, problem, centre, originAt, limitFor, maxLevel } from './grid.js';
 import { call, toBuilding, newId } from './store.js';
 import { toast } from './ui.js';
 
@@ -37,6 +37,7 @@ export function createBulk(ctx) {
       shade(mesh, false);
       if (restore && original && mesh) ctx.place(mesh, original);
     }
+    if (mode === 'upgrade') shade(ctx.mesh(key), false);
     picks.delete(key);
   }
   const clear = restore => { held = null; [...picks.keys()].forEach(key => drop(key, restore)); ctx.redraw(); };
@@ -46,7 +47,13 @@ export function createBulk(ctx) {
     if (!mode) return;
     const n = picks.size, ok = $('#bulkOk');
     $('#bulkDone').textContent = mode === 'walls' ? 'Done' : 'Cancel';
-    if (mode === 'walls') {
+    $('#bulkAll').hidden = mode !== 'upgrade';
+    if (mode === 'upgrade') {
+      const price = n && ctx.upgradeQuote([...picks.values()].map(p => p.b));
+      $('#bulkMsg').textContent = n ? `${n} wall(s): ${price.text}` : 'Tap the walls to upgrade.';
+      ok.textContent = `Upgrade ${n}`;
+      ok.disabled = !n || !price.ok;
+    } else if (mode === 'walls') {
       const price = ctx.quote('wall', n || 1);
       $('#bulkMsg').textContent = n ? `${n} wall(s): ${price.text}` : `Tap each spot for a wall (${price.text} each). Tap again to undo.`;
       ok.textContent = `Build ${n}`;
@@ -78,6 +85,18 @@ export function createBulk(ctx) {
     ctx.scene.add(ghost);
     picks.set(key, { b, ghost, plate: addPlate(b) });
   }
+  const canUpgrade = b => b.type === 'wall' && b.status === 'complete' && b.level < maxLevel(ctx.list(), 'wall');
+  function select(b) {
+    shade(ctx.mesh(b.id), true);
+    picks.set(b.id, { b: { ...b }, plate: addPlate(b) });
+  }
+  function tapUpgrade(x, y) {
+    const id = ctx.pick(x, y), b = ctx.list().find(o => o.id === id);
+    if (b?.type !== 'wall') return;
+    if (picks.has(id)) return drop(id);
+    if (!canUpgrade(b)) return toast(b.status !== 'complete' ? 'That wall is still being worked on.' : 'That wall is at the highest level your Town Hall allows.');
+    select(b);
+  }
   // Pressing on a building picks it up. Pressing elsewhere still pans the map.
   function grab(x, y) {
     if (mode !== 'move') return false;
@@ -106,16 +125,17 @@ export function createBulk(ctx) {
     held = null;
     // Buildings dragged back to where they started need no saving.
     const rows = [...picks.values()].map(p => p.b)
-      .filter(r => !ctx.list().some(b => b.id === r.id && b.cx === r.cx && b.cz === r.cz));
+      .filter(r => mode !== 'move' || !ctx.list().some(b => b.id === r.id && b.cx === r.cx && b.cz === r.cz));
     if (!rows.length) return stop();
-    const [name, arg] = mode === 'walls' ? ['build_walls', 'p_walls'] : ['move_buildings', 'p_moves'];
+    const up = mode === 'upgrade';
+    const [name, arg] = up ? ['upgrade_walls', 'p_walls'] : mode === 'walls' ? ['build_walls', 'p_walls'] : ['move_buildings', 'p_moves'];
     const done = await ctx.persist(
-      async () => (await call(name, { [arg]: rows.map(b => ({ id: b.id, x: b.cx, y: b.cz })) })).map(toBuilding),
-      list => rows.every(r => list.some(b => b.id === r.id && b.cx === r.cx && b.cz === r.cz)));
-    if (!done) return mode === 'move' ? stop() : render();
+      async () => (await call(name, { [arg]: rows.map(b => up ? { id: b.id, level: b.level } : { id: b.id, x: b.cx, y: b.cz }) })).map(toBuilding),
+      list => rows.every(r => list.some(b => b.id === r.id && (up ? b.status === 'upgrading' || b.level > r.level : b.cx === r.cx && b.cz === r.cz))));
+    if (!done) return mode === 'walls' ? render() : stop();
     clear(false);
     if (done.value) ctx.sync(done.value);
-    if (mode === 'move') stop(); else render(); // wall mode stays on
+    if (mode === 'walls') render(); else stop(); // wall building stays on
     ctx.onSpend();
   }
   function stop() {
@@ -127,12 +147,18 @@ export function createBulk(ctx) {
   }
   $('#bulkOk').onclick = () => confirm();
   $('#bulkDone').onclick = stop;
+  $('#bulkAll').onclick = () => {
+    ctx.list().filter(b => canUpgrade(b) && !picks.has(b.id)).forEach(select);
+    if (!picks.size) toast('No walls can be upgraded right now.');
+    render();
+  };
 
   return {
     get active() { return !!mode; },
     start(next) { stop(); mode = next; ctx.grid(true); render(); },
     tap(x, y) {
       held = null;
+      if (mode === 'upgrade') { tapUpgrade(x, y); return render(); }
       if (mode !== 'walls') return;
       const point = ctx.aim(x, y);
       if (point) tapWall(point);
