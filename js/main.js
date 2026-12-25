@@ -5,6 +5,7 @@ import { setupUI } from './ui.js';
 import { createPlacement } from './placement.js';
 import { loadGame } from './store.js';
 import { startClock } from './clock.js';
+import './gallery.js';
 import { createEconomy } from './economy.js';
 
 const canvas = document.querySelector('#game');
