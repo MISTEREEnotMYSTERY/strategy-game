@@ -1,6 +1,7 @@
 import { supabase } from './supabase.js';
 
 const MESSAGES = {
+  KV_CLOSED: 'This question is already finished.',
   KV_HALL: 'Upgrade your Town Hall first.',
   KV_LIMIT: 'You have reached the limit for this building.',
   KV_POOR: 'Not enough resources.',
