@@ -6,6 +6,7 @@ import { createPlacement } from './placement.js';
 import { loadGame } from './store.js';
 import { startClock } from './clock.js';
 import './gallery.js';
+import { createCreatures } from './creatures.js';
 import { createEconomy } from './economy.js';
 
 const canvas = document.querySelector('#game');
@@ -88,13 +89,17 @@ async function start() {
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
     view.update(dt);
+    view.onFrame?.(dt);
     if (moving) animate(dt, t += dt);
     renderer.render(scene, view.camera);
     economy.frame(view.camera);
   });
   await step(100);
   document.querySelector('#loading').remove();
-  startClock(game.state.clock_minutes, economy.tick);
+  const creatures = createCreatures({ scene, minutes: game.state.clock_minutes, onSpend: economy.refresh });
+  let elapsed = 0;
+  view.onFrame = dt => { if (moving) creatures.frame(dt, elapsed += dt); };
+  startClock(game.state.clock_minutes, (m, running) => { economy.tick(m, running); creatures.tick(m); });
 }
 
 start().catch(err => {
