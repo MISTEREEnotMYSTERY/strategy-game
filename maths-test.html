@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maths engine test</title><link rel="stylesheet" href="styles.css">
+</head>
+<body class="login">
+<main>
+  <h2>Maths engine test</h2>
+  <label>Level <select id="level"></select></label>
+  <label>Question type <select id="type"><option value="">Random</option><option value="finish">Finishing time</option><option value="duration">Duration</option><option value="start">Starting time</option></select></label>
+  <label>Crossing <select id="crossing"><option value="">Level default</option><option value="none">None</option><option value="noon">Noon</option><option value="midnight">Midnight</option></select></label>
+  <label>Reward minutes (1st, 2nd, 3rd) <input id="tiers" value="30, 15, 5"></label>
+  <button id="new" class="link">New question</button>
+  <p id="prompt"></p>
+  <form id="form"><input id="answer" autocomplete="off" aria-label="Your answer"><button id="submit">Check</button></form>
+  <p id="msg" role="status"></p>
+  <ol id="explain"></ol>
+  <p>Total reward: <b id="total">0</b> minutes</p>
+</main>
+<script type="module" src="js/maths-page.js"></script>
+</body>
+</html>
