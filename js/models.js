@@ -34,12 +34,14 @@ const MODELS = {
     const h = [0.6, 0.9, 1.2, 1.5, 1.85, 2.2, 2.6][level - 1];
     const stone = (w, tall, d, x, y, z) => add(g, box(w, tall, d), 0xffffff, x, y, z).material = brickMaterial(level);
     stone(2, h, 2, 0, h / 2 + 0.15, 0);
-    if (level > 3) add(g, box(2, 0.18, 2), 0xd9d3c4, 0, h + 0.22, 0);
+    // Top slab: the battlements sit on this.
+    if (level > 1) add(g, box(2, 0.18, 2), [0xcbb58f, 0xc4bfb4][level - 2] ?? 0xd9d3c4, 0, h + 0.22, 0);
     if (level > 1) for (const x of [-0.65, 0.65]) for (const z of [-0.65, 0.65]) {
       stone(0.6, 0.45, 0.6, x, h + 0.52, z);
       if (level > 5) add(g, cone(0.36, 0.5, 4), level > 6 ? 0xffc933 : 0x3f6fc4, x, h + 1, z).rotation.y = Math.PI / 4;
     }
     if (level > 4) add(g, box(2.04, 0.16, 2.04), level > 6 ? 0xffc933 : 0x55606e, 0, h * 0.55, 0); // metal band
+    if (level > 6) add(g, cyl(0.12, 0.2, 0.6, 6), 0xffc933, 0, h + 0.6, 0); // crystal stand
     if (level > 6) add(g, new THREE.OctahedronGeometry(0.45, 0), 0x5ff0ff, 0, h + 1.1, 0);
   },
   townhall(g, level) {
@@ -73,6 +75,7 @@ const MODELS = {
     if (level > 5) { // royal crown
       add(g, cyl(0.12, 0.12, 2, 6), gold, 0, 9.2, 0);
       add(g, new THREE.OctahedronGeometry(0.9, 0), 0x5ff0ff, 0, 10.8, 0);
+      [0, Math.PI / 2].forEach(a => add(g, box(2.6, 0.1, 0.1), gold, 0, 8.7, 0).rotation.y = a); // holds the ring
       add(g, new THREE.TorusGeometry(1.3, 0.16, 6, 16), gold, 0, 8.7, 0).rotation.x = Math.PI / 2;
       add(g, box(7.6, 0.2, 0.3), gold, 0, 0.35, 3.85);
     }
