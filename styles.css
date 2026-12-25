@@ -104,3 +104,17 @@ body.busy #bulkbar{pointer-events:none;opacity:.6}
 .login select{width:100%;padding:8px;font-size:16px}
 #explain{text-align:left}
 #timeline svg{width:100%;height:auto;background:#fff;border-radius:8px}
+
+#zoo,#quiz{width:min(720px,94vw);max-height:88vh;overflow:auto}
+#zoo>form{float:right}
+[data-tab][aria-pressed="true"]{background:#9fdc76}
+#zooGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin-top:8px}
+#zooGrid article{background:#fffaf0;border:2px solid #b9823f;border-radius:10px;padding:8px;font-size:13px;text-align:center}
+#zooGrid img{width:110px;animation:bob 2s ease-in-out infinite}
+#zooGrid h3{margin:2px}
+#zooGrid p{margin:5px 0}
+#zooGrid progress{width:100%}
+#qAnswer{font-size:16px;padding:8px}
+#qTimeline svg{width:100%;height:auto}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){#zooGrid img{animation:none}}
