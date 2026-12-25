@@ -10,7 +10,7 @@ function hint(q, value) {
     if (Math.floor(value / 60) === Math.floor(q.answer / 60)) return 'The hours look right. Check the minutes.';
     return 'Count on in jumps: to the next hour, then whole hours, then minutes.';
   }
-  if (wrap(value - q.answer) === 720) return 'Check a.m. and p.m.';
+  if (wrap(value - q.answer) === 720) return 'Check am and pm.';
   if (value % 60 === q.answer % 60) return 'The minutes look right. Check the hour.';
   if (Math.floor(value / 60) === Math.floor(q.answer / 60)) return 'The hour looks right. Check the minutes.';
   return q.type === 'start' ? 'Count backwards: minutes first, then whole hours.' : 'Count on: to the next hour first, then keep going.';
