@@ -88,3 +88,13 @@ body.busy #callouts,body.busy #collectAll{pointer-events:none}
 #bulkbar button:disabled{opacity:.4}
 body.busy #bulkbar{pointer-events:none;opacity:.6}
 @media (max-width:700px),(max-height:520px){ #bulkbar{bottom:170px} }
+
+#guide{width:min(720px,94vw);max-height:88vh;overflow:auto;padding:14px}
+#guide form{float:right}
+#guide h2{margin:4px 0 10px}
+#guideTabs{display:flex;flex-wrap:wrap;gap:6px}
+#guideTabs button{margin:0}
+#guideTabs button[aria-pressed="true"]{background:#9fdc76;border-color:#3f7f2b}
+#guideGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
+#guideGrid figure{margin:0;background:#cdeaa6;border-radius:10px;text-align:center;padding:4px;font-size:12px}
+#guideGrid img{width:100%;display:block}
