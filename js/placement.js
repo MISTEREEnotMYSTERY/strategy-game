@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { BUILDINGS } from './buildings.js';
 import { CELL, PLOT, isLand, size, centre, originAt, problem, limitFor } from './grid.js';
 import { makeModel } from './models.js';
-import { createBulk } from './bulk.js';
+import { createBulk, shade } from './bulk.js';
 import { loadGame, saveBuilding, removeBuilding, newId } from './store.js';
 import { toast } from './ui.js';
 
@@ -49,6 +49,7 @@ export function createPlacement({ scene, camera, onChange, onState, onSpend, get
     const current = draft || list.find(b => b.id === selected);
     const issue = draft ? problem(list, draft) : '';
     grid.visible = !!draft;
+    meshes.forEach((mesh, id) => shade(mesh, !draft && id === selected && current?.type === 'wall'));
     marker.visible = false;
     if (draft) { place(ghost, draft); mark(draft, issue ? 0xe5383b : 0x35d04f); }
     else if (current) mark(current, 0xffd21f);
@@ -240,8 +241,8 @@ export function createPlacement({ scene, camera, onChange, onState, onSpend, get
     scene, place, pick, aim, persist, sync, onSpend, quote: getQuote, ghost: seeThrough,
     list: () => list,
     grid: on => grid.visible = on,
-    hide: id => { const m = meshes.get(id); if (m) { m.visible = false; onChange(); } }, // redraw shadows
-    show: id => { const m = meshes.get(id); if (m) { m.visible = true; onChange(); } },
+    mesh: id => meshes.get(id),
+    redraw: onChange, // shadows
     newPlate: () => new THREE.Mesh(flat(1, 1), marker.material.clone()),
     plate(plate, b, color) {
       const s = size(b.type, b.rot), c = centre(b);
@@ -256,7 +257,8 @@ export function createPlacement({ scene, camera, onChange, onState, onSpend, get
   wrap('confirm', () => bulk.confirm());
   wrap('cancel', () => bulk.stop());
   wrap('hover', () => {});
-  wrap('grab', () => false);
+  wrap('grab', (x, y) => bulk.grab(x, y));
+  wrap('drag', (x, y) => bulk.drag(x, y));
   wrap('rotate', () => true);
   const startSingle = api.start;
   api.start = type => { bulk.stop(); if (type !== 'wall') return startSingle(type); api.cancel(); bulk.start('walls'); };
