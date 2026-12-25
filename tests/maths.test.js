@@ -40,8 +40,13 @@ test('accepted time formats', () => {
   for (const s of ['1.30 pm', '1:30 pm', '1.30 p.m.', '1:30p.m.', '1.30pm', '13 30']) assert.deepEqual(parseTime(s), { ok: true, value: 810 }, s);
   for (let m = 0; m < 1440; m++) assert.equal(parseTime(formatTime(m)).value, m);
 });
+test('whole hours may leave out the minutes', () => {
+  for (const s of ['6 pm', '6pm', '6 p.m.', '6.00 pm', '6:00 pm']) assert.equal(parseTime(s).value, 1080, s);
+  assert.equal(parseTime('12 am').value, 0);
+  assert.equal(parseTime('12 pm').value, 720);
+});
 test('refused time formats', () => {
-  for (const s of ['1330', '930', '9 30', '13 30 pm', '13:30', '13.30', '09.30 am', '01:30 pm', '1 30 pm', '130 pm', '1 pm',
+  for (const s of ['1330', '930', '9 30', '13 30 pm', '13:30', '13.30', '09.30 am', '01:30 pm', '1 30 pm', '130 pm', '06 pm', '13 pm', '0 am', '6',
     '1.30', '1.30 p.m', '1.30 pm.', '13.30 pm', '24 00', '13 60', 'noon', 'midnight', ''])
     assert.equal(parseTime(s).ok, false, s);
 });
