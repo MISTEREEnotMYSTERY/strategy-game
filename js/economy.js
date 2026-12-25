@@ -75,8 +75,12 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
     const locked = cost && selected.level >= maxLevel(getAll(), selected.type);
     $('#upgrade').disabled = busy || !cost || short || locked;
     $('#upgrade').textContent = !cost ? 'Top level' : locked ? `Needs Town Hall ${hallNeeded(selected.type, selected.level)}` : 'Upgrade';
-    $('#cost').textContent = cost && !upgrading
-      ? `Upgrade: ${Object.entries(cost).map(([k, v]) => `${v} ${ICONS[k]}`).join(' ')} · ⏱ ${duration(info.upgrade_minutes)}${short ? ' (not enough yet)' : ''}` : '';
+    // One resource per line. A number is red when there is not enough of it.
+    $('#cost').innerHTML = cost && !upgrading
+      ? ['Upgrade:',
+         ...Object.entries(cost).map(([k, v]) => `<span${balance[k] < v ? ' class="short"' : ''}>${v}</span> ${ICONS[k]}`),
+         `⏱ ${duration(info.upgrade_minutes)}`].join('<br>')
+      : '';
   }
   function apply(reply) {
     showBalance(reply.state);
