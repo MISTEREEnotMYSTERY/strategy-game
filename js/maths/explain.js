@@ -18,8 +18,8 @@ export function explain(q) {
   const lines = [sentence(back ? `Count backwards from ${formatTime(q.finish)}` : `Count on from ${formatTime(q.start)}`)];
   for (const s of jumps(q)) lines.push(`From ${formatTime(s.from)}, count ${back ? 'back' : 'on'} ${formatDuration(s.minutes)} → ${formatTime(s.to)}`);
   const end = q.start + q.duration;
-  if ((q.start < NOON && end > NOON) || end > NOON + DAY) lines.push('This passes noon, where a.m. changes to p.m.');
-  if (end > DAY) lines.push('This passes midnight, where p.m. changes to a.m. and a new day begins.');
+  if ((q.start < NOON && end > NOON) || end > NOON + DAY) lines.push('This passes noon, where am changes to pm.');
+  if (end > DAY) lines.push('This passes midnight, where pm changes to am and a new day begins.');
   lines.push(q.type === 'duration'
     ? `Add the jumps: ${jumps(q).map(s => formatDuration(s.minutes)).join(' + ')} = ${formatDuration(q.duration)}.`
     : sentence(`The ${back ? 'starting' : 'finishing'} time is ${formatTime(q.answer)}`));
