@@ -16,7 +16,7 @@
 </header>
 <div id="clock">☀️ Day 1, 08:00</div>
 <button id="settingsBtn" aria-label="Settings">⚙️</button>
-<nav id="buildings" aria-label="Buildings"><button id="buildToggle" aria-expanded="false"><span>🔨</span>Build</button><div id="buildList" hidden></div><button id="multi"><span>✋</span>Move Buildings</button><button id="multiUp"><span>⬆️</span>Upgrade Walls</button></nav>
+<nav id="buildings" aria-label="Buildings"><button id="buildToggle" aria-expanded="false"><span>🔨</span>Build</button><div id="buildList" hidden></div><button id="multi"><span>✋</span>Move Buildings</button><button id="multiUp"><span>⬆️</span>Upgrade Walls</button><button id="zooBtn"><span>🐾</span>Creatures</button></nav>
 <div id="bulkbar" hidden><p id="bulkMsg" role="status"></p><button id="bulkOk">OK</button> <button id="bulkAll" hidden>Select all</button> <button id="bulkDone">Done</button></div>
 <aside id="panel" hidden>
   <button id="close" aria-label="Close">✕</button>
@@ -32,6 +32,19 @@
   <h2>Building guide</h2>
   <div id="guideTabs"></div>
   <div id="guideGrid"></div>
+</dialog>
+<dialog id="zoo" aria-label="Creatures">
+  <form method="dialog"><button>✕ Close</button></form>
+  <h2>Creatures</h2>
+  <button data-tab="owned">My creatures</button> <button data-tab="recruit">Recruit</button>
+  <div id="zooGrid"></div>
+</dialog>
+<dialog id="quiz" aria-label="Maths question">
+  <p id="qText"></p>
+  <form id="qForm"><input id="qAnswer" placeholder="e.g. 3 h 44 min" autocomplete="off" aria-label="Your answer"> <button>Check</button></form>
+  <p id="qMsg" role="status"></p>
+  <div id="qTimeline"></div>
+  <form method="dialog"><button>Close</button></form>
 </dialog>
 <dialog id="confirmRemove"><form method="dialog"><p id="confirmText"></p><button value="no">Keep it</button> <button value="yes">Remove</button></form></dialog>
 <div id="zoom"><button data-zoom="0.8" aria-label="Zoom in">+</button><button data-zoom="1.25" aria-label="Zoom out">−</button></div>
