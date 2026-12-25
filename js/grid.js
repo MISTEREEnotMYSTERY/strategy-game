@@ -45,3 +45,12 @@ export function storageCap(list) {
   const hall = Math.max(1, ...list.filter(b => b.type === 'townhall').map(b => b.level));
   return [1000, 1500, 2000, 3000, 4000, 5000][hall - 1];
 }
+
+// Highest level allowed at Town Hall levels 1 to 6.
+const CAPS = { building: [2, 3, 3, 4, 5, 6], wall: [2, 3, 4, 5, 6, 7] };
+export function maxLevel(list, type) {
+  if (type === 'townhall') return 6;
+  const hall = Math.max(1, ...list.filter(b => b.type === 'townhall').map(b => b.level));
+  return CAPS[type === 'wall' ? 'wall' : 'building'][hall - 1];
+}
+export const hallNeeded = (type, level) => CAPS[type === 'wall' ? 'wall' : 'building'].findIndex(cap => cap > level) + 1;
