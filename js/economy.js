@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { supabase } from './supabase.js';
 import { call, loadGame, toBuilding } from './store.js';
-import { centre, storageCap } from './grid.js';
+import { centre, storageCap, maxLevel, hallNeeded } from './grid.js';
 import { toast } from './ui.js';
 
 const $ = s => document.querySelector(s);
@@ -72,8 +72,9 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
     const short = cost && Object.entries(cost).some(([k, v]) => balance[k] < v);
     $('#upgrading').hidden = !upgrading;
     $('#upgrade').hidden = upgrading;
-    $('#upgrade').disabled = busy || !cost || short;
-    $('#upgrade').textContent = cost ? 'Upgrade' : 'Top level';
+    const locked = cost && selected.level >= maxLevel(getAll(), selected.type);
+    $('#upgrade').disabled = busy || !cost || short || locked;
+    $('#upgrade').textContent = !cost ? 'Top level' : locked ? `Needs Town Hall ${hallNeeded(selected.type, selected.level)}` : 'Upgrade';
     $('#cost').textContent = cost && !upgrading
       ? `Upgrade: ${Object.entries(cost).map(([k, v]) => `${v} ${ICONS[k]}`).join(' ')} · ⏱ ${duration(info.upgrade_minutes)}${short ? ' (not enough yet)' : ''}` : '';
   }
@@ -175,6 +176,19 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
   return {
     frame,
     quote,
+    // Total price and longest time for upgrading several walls together.
+    upgradeQuote(walls) {
+      const total = {};
+      let time = 0;
+      for (const wall of walls) {
+        const info = levelFor(wall);
+        time = Math.max(time, info?.upgrade_minutes || 0);
+        for (const [k, v] of Object.entries(info?.upgrade_cost || {})) total[k] = (total[k] || 0) + v;
+      }
+      const ok = Object.entries(total).every(([k, v]) => balance[k] >= v);
+      const price = Object.entries(total).map(([k, v]) => `${v} ${ICONS[k]}`).join(' ');
+      return { ok, text: `${price} · ⏱ ${duration(time)}${ok ? '' : ' (not enough resources)'}` };
+    },
     async refresh() {
       try { showBalance((await loadGame()).state); render(); }
       catch { toast('Totals could not be updated. Please refresh.'); }
