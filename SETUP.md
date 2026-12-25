@@ -100,3 +100,12 @@ Walls: Build > Wall, tap each spot, then Build. Move Buildings: drag each buildi
 
 ## Town Hall caps (run supabase/migrations/010_hall_caps.sql once)
 Town Hall 1-6 allows buildings up to level 2,3,3,4,5,6 and walls up to 2,3,4,5,6,7.
+
+## Maths engine (Stage 8, no SQL)
+Test page: open maths-test.html through your server or GitHub Pages.
+Automated tests (needs Node 20+): run `npm test` in the project folder.
+Difficulty: js/maths/questions.js. Rewards: js/maths/rewards.js.
+
+## Creatures (Stage 9, run supabase/migrations/011_creatures.sql once)
+Balance: creature_types table. Rewards: reward_tiers table. Training runs on the game clock.
+Test: recruit, answer wrongly, refresh (attempts stay used), answer correctly, skip time.
