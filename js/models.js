@@ -5,7 +5,7 @@ const roof = (g, r, h, color, y, x = 0, z = 0) => add(g, cone(r, h, 4), color, x
 
 const MODELS = {
   wall(g, level) {
-    const color = [0xbfb8a8, 0xa9adb8, 0x8f9bb3, 0x7d6f9e, 0xd9b75a][level - 1];
+    const color = [0xbfb8a8, 0xa9adb8, 0x8f9bb3, 0x7d6f9e, 0xd9b75a, 0x4fb8c9, 0xc9463d][level - 1];
     add(g, box(2, 1.5, 2), color, 0, 0.9, 0);
     for (const x of [-0.6, 0.6]) for (const z of [-0.6, 0.6]) add(g, box(0.6, 0.5, 0.6), color, x, 1.9, z);
   },
@@ -73,7 +73,7 @@ function refine(g, type, w, d, level) {
     add(g, box(0.4, gold ? 1.5 : 1, 0.4), gold ? 0xe8e1cf : 0x8b5a2b, px, gold ? 0.9 : 0.65, pz);
     add(g, new THREE.IcosahedronGeometry(0.28, 0), gold ? 0xffc933 : 0x58a832, px, gold ? 1.85 : 1.35, pz);
   }
-  if (level > 5) add(g, new THREE.OctahedronGeometry(1, 0), 0xffc933, 0, 10.5, 0);
+  if (level > 5) add(g, new THREE.OctahedronGeometry(1, 0), 0xffc933, 0, type === 'townhall' ? 10.5 : 6.5, 0);
   UPGRADES[type]?.slice(0, level - 1).forEach(build => build(g));
   if (level > 3) for (const x of [-1, 1]) { // banners
     const px = x * (w / 2 - 0.35), pz = d / 2 - 0.35;
