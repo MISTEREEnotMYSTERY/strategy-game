@@ -98,3 +98,5 @@ body.busy #bulkbar{pointer-events:none;opacity:.6}
 #guideGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:10px}
 #guideGrid figure{margin:0;background:#cdeaa6;border-radius:10px;text-align:center;padding:4px;font-size:12px}
 #guideGrid img{width:100%;display:block}
+
+#cost .short{color:#c4161c;font-weight:bold}
