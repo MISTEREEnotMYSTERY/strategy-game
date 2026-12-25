@@ -96,4 +96,7 @@ Test: note your totals, start a Farm (50 wood, 30 s), check the scaffolding and 
 The "Start construction" button is the temporary confirmation until maths questions are added.
 
 ## Bulk tools (run supabase/migrations/009_bulk.sql once)
-Walls: Build > Wall, tap each spot, then Build. Move many: tap buildings, press Move, tap the destination, Confirm.
+Walls: Build > Wall, tap each spot, then Build. Move Buildings: drag each building to its new spot, then Confirm.
+
+## Town Hall caps (run supabase/migrations/010_hall_caps.sql once)
+Town Hall 1-6 allows buildings up to level 2,3,3,4,5,6 and walls up to 2,3,4,5,6,7.
