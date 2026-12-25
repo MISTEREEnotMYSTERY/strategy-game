@@ -6,7 +6,7 @@ import { createBulk, shade } from './bulk.js';
 import { loadGame, saveBuilding, removeBuilding, newId } from './store.js';
 import { toast } from './ui.js';
 
-export function createPlacement({ scene, camera, onChange, onState, onSpend, getQuote, buildings }) {
+export function createPlacement({ scene, camera, onChange, onState, onSpend, getQuote, getUpgradeQuote, buildings }) {
   let list = [], busy = false, selected = null, draft = null, pinned = false, ghost = null;
   const meshes = new Map();
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point = new THREE.Vector3();
@@ -238,7 +238,7 @@ export function createPlacement({ scene, camera, onChange, onState, onSpend, get
 
   sync(buildings);
   const bulk = createBulk({
-    scene, place, pick, aim, persist, sync, onSpend, quote: getQuote, ghost: seeThrough,
+    scene, place, pick, aim, persist, sync, onSpend, quote: getQuote, upgradeQuote: getUpgradeQuote, ghost: seeThrough,
     list: () => list,
     grid: on => grid.visible = on,
     mesh: id => meshes.get(id),
@@ -263,6 +263,7 @@ export function createPlacement({ scene, camera, onChange, onState, onSpend, get
   const startSingle = api.start;
   api.start = type => { bulk.stop(); if (type !== 'wall') return startSingle(type); api.cancel(); bulk.start('walls'); };
   api.multiMove = () => { bulk.stop(); api.cancel(); bulk.start('move'); };
+  api.multiUpgrade = () => { bulk.stop(); api.cancel(); bulk.start('upgrade'); };
   // Ignore all building input while a save is in progress.
   for (const [name, fn] of Object.entries(api))
     api[name] = (...args) => busy ? name === 'rotate' : fn(...args);
