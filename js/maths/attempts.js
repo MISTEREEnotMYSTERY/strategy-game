@@ -4,7 +4,7 @@ import { wrap, formatTime, formatDuration, sentence } from './time.js';
 import { createRewardLedger } from './rewards.js';
 
 export const MAX_ATTEMPTS = 3;
-function hint(q, value) {
+export function hint(q, value) {
   if (q.type === 'duration') {
     if (value % 60 === q.answer % 60) return 'The minutes look right. Count the whole hours again.';
     if (Math.floor(value / 60) === Math.floor(q.answer / 60)) return 'The hours look right. Check the minutes.';
