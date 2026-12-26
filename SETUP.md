@@ -115,3 +115,16 @@ Questions: activities table. Correct answers add potion minutes (reward_tiers), 
 
 ## Stage 9 update (run supabase/migrations/013_potion_caps_odds.sql once)
 Creature caps at Town Hall 1-6: 2,3,3,4,5,5. Question odds: question_odds table.
+
+## Creature limit (run supabase/migrations/014_creature_limit.sql once)
+5 creatures per Town Hall level.
+
+## Missions (Stage 10, run supabase/migrations/015_missions.sql once)
+Test:
+1. Recruit creatures and let them finish training. Missions > tick them > Send team.
+2. Answer the mission question; refresh and check attempts stay used.
+3. Developer: skip time, then Collect. With full storage the loot waits.
+4. Check the sent creature cannot join another mission or be upgraded.
+5. Attack tab: tick creatures, Attack, deploy them. Collect loot. Attack again is blocked for 5 game hours.
+6. Refresh during a battle: it shows as lost.
+The fight runs in the browser, so a skilled student could fake the percentage destroyed.
