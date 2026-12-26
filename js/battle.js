@@ -114,7 +114,10 @@ export function runBattle(base, army) {
       }
       else if ((u.cool -= dt) <= 0) {
         u.cool = 1;
-        const victim = target, amount = Math.max(1, Math.round(u.attack));
+        const victim = target;
+        // Honeyhaulers hit resource buildings three times as hard.
+        const bonus = u.type === 'honeyhauler' && LIKES.honeyhauler.includes(victim.type) ? 3 : 1;
+        const amount = Math.max(1, Math.round(u.attack * bonus));
         const top = up(victim, victim.type === 'wall' ? 4 : 7);
         if (ranged) fx.shoot('twig', up(p, 2), () => up(victim, 2), () => hitBuilding(victim, amount, top));
         else hitBuilding(victim, amount, top);
