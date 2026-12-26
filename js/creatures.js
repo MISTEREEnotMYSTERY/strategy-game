@@ -178,6 +178,7 @@ export function createCreatures({ scene, minutes, onSpend, getPotion, getBuildin
 
   return {
     list: () => list,
+    picture: (type, level) => pictures[type + stageOf(level)],
     tick(m) {
       minutes = m;
       bars();
