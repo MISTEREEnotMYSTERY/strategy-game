@@ -120,3 +120,7 @@ body.busy #bulkbar{pointer-events:none;opacity:.6}
 @media (prefers-reduced-motion:reduce){#zooGrid img{animation:none}}
 #resources em{font-style:normal;font-weight:bold}
 @media (max-width:700px){ #resources{flex-wrap:wrap} #collectAll{top:84px} }
+
+.stepper{display:flex;align-items:center;justify-content:center;gap:14px;font-size:20px}
+.stepper button{width:48px;height:44px;font-size:24px}
+.stepper b{min-width:110px;text-align:center}
