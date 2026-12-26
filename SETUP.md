@@ -112,3 +112,6 @@ Test: recruit, answer wrongly, refresh (attempts stay used), answer correctly, s
 
 ## Time potion (run supabase/migrations/012_time_potion.sql once)
 Questions: activities table. Correct answers add potion minutes (reward_tiers), usable on any timer.
+
+## Stage 9 update (run supabase/migrations/013_potion_caps_odds.sql once)
+Creature caps at Town Hall 1-6: 2,3,3,4,5,5. Question odds: question_odds table.
