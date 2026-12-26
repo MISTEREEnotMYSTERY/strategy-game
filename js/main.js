@@ -99,7 +99,7 @@ async function start() {
   await step(100);
   document.querySelector('#loading').remove();
   const creatures = createCreatures({ scene, minutes: game.state.clock_minutes, onSpend: economy.refresh, getPotion: economy.potion, getBuildings: () => placement?.all() ?? [], isAway: id => missions?.away(id) });
-  const missions = createMissions({ minutes: game.state.clock_minutes, onSpend: economy.refresh, getCreatures: creatures.list, getPotion: economy.potion });
+  const missions = createMissions({ minutes: game.state.clock_minutes, onSpend: economy.refresh, getCreatures: creatures.list, getPicture: creatures.picture, getPotion: economy.potion });
   let elapsed = 0;
   view.onFrame = dt => { if (moving) creatures.frame(dt, elapsed += dt); };
   startClock(game.state.clock_minutes, (m, running) => { economy.tick(m, running); creatures.tick(m); missions.tick(m); });
