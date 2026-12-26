@@ -124,3 +124,5 @@ body.busy #bulkbar{pointer-events:none;opacity:.6}
 .stepper{display:flex;align-items:center;justify-content:center;gap:14px;font-size:20px}
 .stepper button{width:48px;height:44px;font-size:24px}
 .stepper b{min-width:110px;text-align:center}
+#kindTabs{display:flex;flex-wrap:wrap;gap:6px}
+#kindTabs button[aria-pressed="true"]{background:#9fdc76}
