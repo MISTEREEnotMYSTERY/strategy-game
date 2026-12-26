@@ -5,6 +5,8 @@ import { createCamera } from './camera.js';
 import { makeModel } from './models.js';
 import { makeCreature, animate } from './creature-models.js';
 import { BUILDINGS } from './buildings.js';
+import { createEffects } from './effects.js';
+import { towerRange } from './grid.js';
 
 const $ = s => document.querySelector(s);
 const LIKES = { boulderback: ['tower'], sparkowl: ['tower'], zipfox: ['townhall'], honeyhauler: ['goldmine', 'lumber', 'farm', 'quarry'] };
@@ -39,6 +41,8 @@ export function runBattle(base, army) {
   document.body.classList.add('battling');
   $('#battle').hidden = false;
   view.reset();
+  const fx = createEffects(group);
+  const up = (p, y) => new THREE.Vector3(p.x, y, p.z);
   const buildings = base.map(b => {
     const def = BUILDINGS[b.type], model = makeModel(b.type, def.w * 2, def.d * 2, b.level);
     model.position.set(b.x, 0, b.z);
@@ -47,14 +51,20 @@ export function runBattle(base, army) {
   });
   const total = buildings.filter(b => b.type !== 'wall').reduce((n, b) => n + b.max, 0);
   const percent = () => Math.floor(100 * buildings.filter(b => b.type !== 'wall').reduce((n, b) => n + b.max - Math.max(0, b.hp), 0) / total + 0.001);
-  let chosen = 0, time = 120, started = false, done, last = performance.now(), t = 0, frameId;
-  const waiting = [...army];
+  const key = c => `${c.type}:${c.level}`;
+  const waiting = [...army].sort((a, b) => a.name.localeCompare(b.name) || b.level - a.level);
+  let chosen = key(waiting[0]), time = 120, started = false, done, last = performance.now(), t = 0, frameId;
   function drawBar() {
-    $('#army').replaceChildren(...waiting.map((c, i) => {
-      const b = document.createElement('button');
-      b.textContent = `${c.name} ${c.level}`;
-      b.setAttribute('aria-pressed', String(i === chosen));
-      b.onclick = () => { chosen = i; drawBar(); };
+    const groups = new Map();
+    for (const c of waiting) groups.set(key(c), [...(groups.get(key(c)) || []), c]);
+    if (!groups.has(chosen)) chosen = waiting[0] && key(waiting[0]);
+    $('#army').replaceChildren(...[...groups].map(([k, list]) => {
+      const b = document.createElement('button'), img = new Image();
+      img.src = list[0].img;
+      img.alt = '';
+      b.append(img, `${list[0].name} Lv ${list[0].level} ×${list.length}`);
+      b.setAttribute('aria-pressed', String(k === chosen));
+      b.onclick = () => { chosen = k; drawBar(); };
       return b;
     }));
   }
@@ -62,12 +72,12 @@ export function runBattle(base, army) {
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point = new THREE.Vector3();
   stage.onTap = (x, y) => {
     ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), view.camera);
-    if (!waiting[chosen] || !ray.ray.intersectPlane(ground, point)) return;
-    const [c] = waiting.splice(chosen, 1), model = makeCreature(c.type, c.level);
+    const index = waiting.findIndex(c => key(c) === chosen);
+    if (index < 0 || !ray.ray.intersectPlane(ground, point)) return;
+    const [c] = waiting.splice(index, 1), model = makeCreature(c.type, c.level);
     model.position.copy(point);
     group.add(model);
-    units.push({ ...c, model, life: c.hp * 4, max: c.hp * 4, bar: healthBar(model, 3) });
-    chosen = 0;
+    units.push({ ...c, model, cool: 0.3, life: c.hp * 4, max: c.hp * 4, bar: healthBar(model, 3) });
     started = true;
     drawBar();
   };
@@ -91,21 +101,37 @@ export function runBattle(base, army) {
       u.model.rotation.y = Math.atan2(dx, dz);
       const walking = gap > (ranged ? 8 : 0.6);
       if (walking) { const s = (u.speed * 0.5 + 1.5) * dt / Math.hypot(dx, dz); p.x += dx * s; p.z += dz * s; }
-      else {
-        target.hp -= u.attack * dt;
-        target.bar.scale.x = 2.4 * Math.max(0, target.hp) / target.max;
-        if (target.hp <= 0) target.model.scale.y = 0.12; // rubble
+      else if ((u.cool -= dt) <= 0) {
+        u.cool = 1;
+        const victim = target, amount = Math.max(1, Math.round(u.attack));
+        const top = up(victim, victim.type === 'wall' ? 4 : 7);
+        if (ranged) fx.shoot('twig', up(p, 2), () => up(victim, 2), () => hitBuilding(victim, amount, top));
+        else hitBuilding(victim, amount, top);
       }
       animate(u.model, t, walking);
     }
     for (const tower of buildings.filter(b => b.dps && b.hp > 0)) {
-      const prey = units.filter(u => u.life > 0 && flat(tower, u.model.position) < 12)
+      tower.cool = (tower.cool ?? 0.5) - dt;
+      const prey = units.filter(u => u.life > 0 && flat(tower, u.model.position) <= towerRange(tower.level))
         .sort((a, b) => flat(tower, a.model.position) - flat(tower, b.model.position))[0];
-      if (!prey) continue;
-      prey.life -= tower.dps * dt * 100 / (100 + prey.defence * 3);
-      prey.bar.scale.x = 2.4 * Math.max(0, prey.life) / prey.max;
-      if (prey.life <= 0) prey.model.visible = false;
+      if (!prey || tower.cool > 0) continue;
+      tower.cool = 1;
+      const amount = Math.max(1, Math.round(tower.dps * 100 / (100 + prey.defence * 3)));
+      fx.shoot('arrow', up(tower, 7), () => up(prey.model.position, 1.5), () => {
+        if (prey.life <= 0) return;
+        prey.life -= amount;
+        fx.damage(up(prey.model.position, 3.5), amount, '#d11a1a');
+        prey.bar.scale.x = 2.4 * Math.max(0, prey.life) / prey.max;
+        if (prey.life <= 0) prey.model.visible = false;
+      });
     }
+  }
+  function hitBuilding(target, amount, top) {
+    if (target.hp <= 0) return;
+    target.hp -= amount;
+    fx.damage(top, amount, '#127a22');
+    target.bar.scale.x = 2.4 * Math.max(0, target.hp) / target.max;
+    if (target.hp <= 0) target.model.scale.y = 0.12; // rubble
   }
   return new Promise(resolve => {
     done = lost => {
@@ -129,6 +155,7 @@ export function runBattle(base, army) {
       view.update(dt);
       stage.water(dt); // moves the ripples onto the river
       if (started) { time -= dt; step(dt); }
+      fx.update(dt);
       const p = percent();
       const stars = '⭐'.repeat(p >= 100 ? 3 : p >= 70 ? 2 : p >= 40 ? 1 : 0);
       $('#battleInfo').textContent = [`${p}%`, stars, `⏱ ${Math.ceil(time)}s`, !started && 'Pick a creature, then tap the map'].filter(Boolean).join(' · ');
