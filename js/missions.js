@@ -13,7 +13,7 @@ const $ = s => document.querySelector(s);
 const ICONS = { gold: '🪙', wood: '🪵', stone: '🪨', food: '🌾' };
 const loot = r => Object.entries(r).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${ICONS[k]}`).join(' ') || 'nothing';
 
-export function createMissions({ minutes, onSpend, getCreatures, getPicture, getPotion }) {
+export function createMissions({ minutes, onSpend, getCreatures, getPicture, getPotion, getFood }) {
   let data = null, tab = 'forest', busy = false, asking = null, types = [];
   const team = new Set();
   const away = id => !!data?.missions.some(m => m.creature_ids.includes(id) && m.status === 'active' && (m.kind === 'attack' || m.ends > minutes));
@@ -85,9 +85,10 @@ export function createMissions({ minutes, onSpend, getCreatures, getPicture, get
     if (tab === 'forest') {
       const offers = data.offers.map(o => {
         const need = types.find(t => t.type === o.need_type)?.name;
-        const fit = power >= o.need_strength && (!o.need_type || chosen.some(c => c.type === o.need_type));
+        const hungry = getFood() < o.food_cost;
+        const fit = !hungry && power >= o.need_strength && (!o.need_type || chosen.some(c => c.type === o.need_type));
         return node(`<h3>${o.place}</h3><p>Needs strength ${o.need_strength}${need ? ` and a ${need}` : ''}<br>
-          Departs when you send the team<br>Trip: about ${Math.max(1, Math.round(o.duration / 60))} h</p><p>Rewards: ${loot(o.rewards)}</p>`,
+          Departs when you send the team<br>Trip: about ${Math.max(1, Math.round(o.duration / 60))} h</p><p>Food needed: ${o.food_cost} 🌾${hungry ? ' (not enough)' : ''}<br>Rewards: ${loot(o.rewards)}</p>`,
           ['Send team', () => send('start_expedition', { p_offer: o.id, p_ids: [...team] }).then(r => r && team.clear()), !fit]);
       });
       cards = [...data.missions.filter(m => m.kind === 'forest' && m.status === 'active').map(forestCard), ...offers];
