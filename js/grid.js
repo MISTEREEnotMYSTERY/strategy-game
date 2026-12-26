@@ -54,3 +54,6 @@ export function maxLevel(list, type) {
   return CAPS[type === 'wall' ? 'wall' : 'building'][hall - 1];
 }
 export const hallNeeded = (type, level) => CAPS[type === 'wall' ? 'wall' : 'building'].findIndex(cap => cap > level) + 1;
+
+// 5 creatures for each Town Hall level. The database enforces the same rule.
+export const creatureLimit = list => 5 * Math.max(1, ...list.filter(b => b.type === 'townhall').map(b => b.level));
