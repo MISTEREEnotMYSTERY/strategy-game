@@ -57,3 +57,6 @@ export const hallNeeded = (type, level) => CAPS[type === 'wall' ? 'wall' : 'buil
 
 // 5 creatures for each Town Hall level. The database enforces the same rule.
 export const creatureLimit = list => 5 * Math.max(1, ...list.filter(b => b.type === 'townhall').map(b => b.level));
+
+// Defence Tower reach in world units: 5 grid squares (levels 1-3), 6 (levels 4-5), 7 (level 6).
+export const towerRange = (level = 1) => (level >= 6 ? 7 : level >= 4 ? 6 : 5) * CELL;
