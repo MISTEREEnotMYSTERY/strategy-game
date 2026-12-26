@@ -145,3 +145,9 @@ body.busy #bulkbar{pointer-events:none;opacity:.6}
 #army button{flex:none;padding:10px;border:2px solid #8a5a2b;border-radius:8px}
 #endBattle{position:fixed;right:8px;bottom:10px;padding:10px}
 #board button:disabled{opacity:.4;cursor:not-allowed}
+
+#team{flex-direction:column}
+#team>div{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;background:#fffaf0;border-radius:8px;padding:4px 8px}
+#team b{min-width:105px}
+#army button{display:flex;flex-direction:column;align-items:center;font-size:13px}
+#army img{width:72px;height:72px}
