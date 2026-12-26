@@ -7,6 +7,7 @@ import { makeCreature, animate } from './creature-models.js';
 import { BUILDINGS } from './buildings.js';
 import { createEffects } from './effects.js';
 import { towerRange } from './grid.js';
+import { findPath, distanceTo } from './path.js';
 
 const $ = s => document.querySelector(s);
 const LIKES = { boulderback: ['tower'], sparkowl: ['tower'], zipfox: ['townhall'], honeyhauler: ['goldmine', 'lumber', 'farm', 'quarry'] };
@@ -47,7 +48,8 @@ export function runBattle(base, army) {
     const def = BUILDINGS[b.type], model = makeModel(b.type, def.w * 2, def.d * 2, b.level);
     model.position.set(b.x, 0, b.z);
     group.add(model);
-    return { ...b, max: b.hp, model, radius: def.w * 0.8, bar: healthBar(model, b.type === 'wall' ? 4 : 9) };
+    if (b.type === 'wall') model.scale.set(1.3, 1, 1.3); // closes the visual gaps
+    return { ...b, max: b.hp, model, half: b.type === 'wall' ? 1.3 : Math.min(def.w, def.d), bar: healthBar(model, b.type === 'wall' ? 4 : 9) };
   });
   const total = buildings.filter(b => b.type !== 'wall').reduce((n, b) => n + b.max, 0);
   const percent = () => Math.floor(100 * buildings.filter(b => b.type !== 'wall').reduce((n, b) => n + b.max - Math.max(0, b.hp), 0) / total + 0.001);
@@ -88,19 +90,28 @@ export function runBattle(base, army) {
       const favourites = solid.filter(b => LIKES[u.type].includes(b.type));
       let target = (favourites.length ? favourites : solid).sort((a, b) => flat(p, a) - flat(p, b))[0];
       if (!target) return;
-      const ranged = u.type === 'sparkowl';
-      if (!ranged) { // a wall in the way must be broken first
-        const dx = target.x - p.x, dz = target.z - p.z, length = dx * dx + dz * dz || 1;
-        const block = alive.filter(b => b.type === 'wall').find(w => {
-          const k = Math.max(0, Math.min(1, ((w.x - p.x) * dx + (w.z - p.z) * dz) / length));
-          return Math.hypot(p.x + dx * k - w.x, p.z + dz * k - w.z) < 1.3 && flat(p, w) < 3;
-        });
-        if (block) target = block;
+      const ranged = u.type === 'sparkowl'; // shoots over walls
+      let walking, goal = target;
+      if (ranged) {
+        walking = distanceTo(p, target) > 8;
+        if (walking) goal = target;
+      } else {
+        // Plan again only for a new target or when something has been destroyed.
+        const plan = `${buildings.indexOf(target)}:${alive.length}`;
+        if (u.plan !== plan) {
+          u.plan = plan;
+          u.route = findPath(p, target, alive.filter(b => b.type === 'wall'), solid);
+        }
+        walking = u.route.points.length > 0;
+        goal = walking ? u.route.points[0] : (target = u.route.wall || target);
       }
-      const dx = target.x - p.x, dz = target.z - p.z, gap = flat(p, target) - target.radius;
+      const dx = goal.x - p.x, dz = goal.z - p.z, length = Math.hypot(dx, dz);
       u.model.rotation.y = Math.atan2(dx, dz);
-      const walking = gap > (ranged ? 8 : 0.6);
-      if (walking) { const s = (u.speed * 0.5 + 1.5) * dt / Math.hypot(dx, dz); p.x += dx * s; p.z += dz * s; }
+      if (walking) {
+        const s = (u.speed * 0.5 + 1.5) * dt;
+        if (length <= s) { p.x = goal.x; p.z = goal.z; u.route?.points.shift(); }
+        else { p.x += dx * s / length; p.z += dz * s / length; }
+      }
       else if ((u.cool -= dt) <= 0) {
         u.cool = 1;
         const victim = target, amount = Math.max(1, Math.round(u.attack));
