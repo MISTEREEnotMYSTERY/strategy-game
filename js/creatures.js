@@ -32,7 +32,7 @@ function portraits(types) {
   return out;
 }
 
-export function createCreatures({ scene, minutes, onSpend, getPotion, getBuildings }) {
+export function createCreatures({ scene, minutes, onSpend, getPotion, getBuildings, isAway = () => false }) {
   let types = [], list = [], pictures = {}, tab = 'owned', kind = null, busy = false, asking = null, retryAt = 0;
   const actors = new Map();
   const typeOf = c => types.find(t => t.type === c.type);
@@ -88,7 +88,7 @@ export function createCreatures({ scene, minutes, onSpend, getPotion, getBuildin
     else {
       const mins = t.train_minutes + 65 * level;
       const locked = level >= Math.min(5, maxLevel(getBuildings(), 'farm')); // same caps as resource buildings
-      html += '<p><b>✔ Ready for missions</b></p>' + (level < 5 && locked
+      html += `<p><b>${isAway(c.id) ? '🗺️ Away on a mission' : '✔ Ready for missions'}</b></p>` + (level < 5 && locked
         ? `<p>Needs Town Hall ${hallNeeded('farm', level)} to upgrade</p>` : level < 5
         ? `<p>Upgrade: ${price(t.cost, level)}<br>Training: ${formatDuration(mins)}</p><button data-act="upgrade">Upgrade</button>` : '<p>Top level</p>');
     }
@@ -177,6 +177,7 @@ export function createCreatures({ scene, minutes, onSpend, getPotion, getBuildin
   })();
 
   return {
+    list: () => list,
     tick(m) {
       minutes = m;
       bars();
