@@ -4,6 +4,7 @@ import { supabase } from './supabase.js';
 import { call, loadGame, toBuilding } from './store.js';
 import { centre, storageCap, maxLevel, hallNeeded } from './grid.js';
 import { toast } from './ui.js';
+import { askPotion } from './potion.js';
 import { formatDuration } from './maths/time.js';
 
 const $ = s => document.querySelector(s);
@@ -178,7 +179,8 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
   };
   $('#potionBtn').onclick = () => {
     const b = selected;
-    if (b) act(() => call('use_potion', { p_kind: 'building', p_id: b.id }), reply => `Used ${formatDuration(reply.used)} of potion.`);
+    if (b) askPotion(balance.time_potion, Math.max(0, b.upgradeEnds - estimate())).then(amount => amount &&
+      act(() => call('use_potion', { p_kind: 'building', p_id: b.id, p_minutes: amount }), reply => `Used ${formatDuration(reply.used)} of potion.`));
   };
   $('#collect').onclick = () => one(selected, 'collect');
   $('#upgrade').onclick = () => one(selected, 'upgrade');
