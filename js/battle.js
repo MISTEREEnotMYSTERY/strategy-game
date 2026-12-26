@@ -1,0 +1,141 @@
+// Plays one attack: tap to deploy, creatures pick their own targets.
+import * as THREE from 'three';
+import { buildWorld } from './world.js';
+import { createCamera } from './camera.js';
+import { makeModel } from './models.js';
+import { makeCreature, animate } from './creature-models.js';
+import { BUILDINGS } from './buildings.js';
+
+const $ = s => document.querySelector(s);
+const LIKES = { boulderback: ['tower'], sparkowl: ['tower'], zipfox: ['townhall'], honeyhauler: ['goldmine', 'lumber', 'farm', 'quarry'] };
+let stage;
+
+function setup() {
+  const canvas = $('#battleCanvas'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x79b84a);
+  const sun = new THREE.DirectionalLight(0xffe4b0, 2.2);
+  sun.position.set(-40, 70, 25);
+  scene.add(new THREE.HemisphereLight(0xdff3ff, 0x5b7a35, 1.8), sun);
+  const water = buildWorld(scene); // same environment as home
+  const s = { renderer, scene, water, onTap: () => {} };
+  s.view = createCamera(canvas, () => ({ hover() {}, grab: () => false, drag() {}, tap: (x, y) => s.onTap(x, y) }));
+  return s;
+}
+function healthBar(model, y) {
+  const bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x35d04f, depthTest: false }));
+  bar.position.y = y;
+  bar.scale.set(2.4, 0.3, 1);
+  model.add(bar);
+  return bar;
+}
+
+// army: [{ type, level, name, speed, attack, defence, hp }]. Resolves with the % destroyed.
+export function runBattle(base, army) {
+  stage ??= setup();
+  const { renderer, scene, view } = stage, group = new THREE.Group(), units = [];
+  scene.add(group);
+  document.body.classList.add('battling');
+  $('#battle').hidden = false;
+  view.reset();
+  const buildings = base.map(b => {
+    const def = BUILDINGS[b.type], model = makeModel(b.type, def.w * 2, def.d * 2, b.level);
+    model.position.set(b.x, 0, b.z);
+    group.add(model);
+    return { ...b, max: b.hp, model, radius: def.w * 0.8, bar: healthBar(model, b.type === 'wall' ? 4 : 9) };
+  });
+  const total = buildings.filter(b => b.type !== 'wall').reduce((n, b) => n + b.max, 0);
+  const percent = () => Math.floor(100 * buildings.filter(b => b.type !== 'wall').reduce((n, b) => n + b.max - Math.max(0, b.hp), 0) / total + 0.001);
+  let chosen = 0, time = 120, started = false, done, last = performance.now(), t = 0, frameId;
+  const waiting = [...army];
+  function drawBar() {
+    $('#army').replaceChildren(...waiting.map((c, i) => {
+      const b = document.createElement('button');
+      b.textContent = `${c.name} ${c.level}`;
+      b.setAttribute('aria-pressed', String(i === chosen));
+      b.onclick = () => { chosen = i; drawBar(); };
+      return b;
+    }));
+  }
+  drawBar();
+  const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point = new THREE.Vector3();
+  stage.onTap = (x, y) => {
+    ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), view.camera);
+    if (!waiting[chosen] || !ray.ray.intersectPlane(ground, point)) return;
+    const [c] = waiting.splice(chosen, 1), model = makeCreature(c.type, c.level);
+    model.position.copy(point);
+    group.add(model);
+    units.push({ ...c, model, life: c.hp * 4, max: c.hp * 4, bar: healthBar(model, 3) });
+    chosen = 0;
+    started = true;
+    drawBar();
+  };
+  const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+  function step(dt) {
+    for (const u of units.filter(u => u.life > 0)) {
+      const p = u.model.position, alive = buildings.filter(b => b.hp > 0), solid = alive.filter(b => b.type !== 'wall');
+      const favourites = solid.filter(b => LIKES[u.type].includes(b.type));
+      let target = (favourites.length ? favourites : solid).sort((a, b) => flat(p, a) - flat(p, b))[0];
+      if (!target) return;
+      const ranged = u.type === 'sparkowl';
+      if (!ranged) { // a wall in the way must be broken first
+        const dx = target.x - p.x, dz = target.z - p.z, length = dx * dx + dz * dz || 1;
+        const block = alive.filter(b => b.type === 'wall').find(w => {
+          const k = Math.max(0, Math.min(1, ((w.x - p.x) * dx + (w.z - p.z) * dz) / length));
+          return Math.hypot(p.x + dx * k - w.x, p.z + dz * k - w.z) < 1.3 && flat(p, w) < 3;
+        });
+        if (block) target = block;
+      }
+      const dx = target.x - p.x, dz = target.z - p.z, gap = flat(p, target) - target.radius;
+      u.model.rotation.y = Math.atan2(dx, dz);
+      const walking = gap > (ranged ? 8 : 0.6);
+      if (walking) { const s = (u.speed * 0.5 + 1.5) * dt / Math.hypot(dx, dz); p.x += dx * s; p.z += dz * s; }
+      else {
+        target.hp -= u.attack * dt;
+        target.bar.scale.x = 2.4 * Math.max(0, target.hp) / target.max;
+        if (target.hp <= 0) target.model.scale.y = 0.12; // rubble
+      }
+      animate(u.model, t, walking);
+    }
+    for (const tower of buildings.filter(b => b.dps && b.hp > 0)) {
+      const prey = units.filter(u => u.life > 0 && flat(tower, u.model.position) < 12)
+        .sort((a, b) => flat(tower, a.model.position) - flat(tower, b.model.position))[0];
+      if (!prey) continue;
+      prey.life -= tower.dps * dt * 100 / (100 + prey.defence * 3);
+      prey.bar.scale.x = 2.4 * Math.max(0, prey.life) / prey.max;
+      if (prey.life <= 0) prey.model.visible = false;
+    }
+  }
+  return new Promise(resolve => {
+    done = lost => {
+      cancelAnimationFrame(frameId);
+      removeEventListener('offline', quit);
+      document.removeEventListener('visibilitychange', quit);
+      scene.remove(group);
+      $('#battle').hidden = true;
+      document.body.classList.remove('battling');
+      resolve(lost ? null : percent());
+    };
+    const quit = () => { if (document.hidden || !navigator.onLine) done(true); }; // disconnecting loses the battle
+    addEventListener('offline', quit);
+    document.addEventListener('visibilitychange', quit);
+    $('#endBattle').onclick = () => done(false);
+    const loop = now => {
+      const dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      t += dt;
+      renderer.setSize(innerWidth, innerHeight, false);
+      view.update(dt);
+      stage.water(dt); // moves the ripples onto the river
+      if (started) { time -= dt; step(dt); }
+      const p = percent();
+      const stars = '⭐'.repeat(p >= 100 ? 3 : p >= 70 ? 2 : p >= 40 ? 1 : 0);
+      $('#battleInfo').textContent = [`${p}%`, stars, `⏱ ${Math.ceil(time)}s`, !started && 'Pick a creature, then tap the map'].filter(Boolean).join(' · ');
+      renderer.render(scene, view.camera);
+      if (p >= 100 || time <= 0 || (started && !waiting.length && units.every(u => u.life <= 0))) return done(false);
+      frameId = requestAnimationFrame(loop);
+    };
+    frameId = requestAnimationFrame(loop);
+  });
+}
