@@ -29,6 +29,7 @@ for (const type of TYPES) for (const level of Object.keys(LEVELS)) for (const cr
     }
   });
 }
+test('fractional game minutes are never shown', () => assert.equal(formatTime(141.375153), '2.21 am'));
 test('noon and midnight examples', () => {
   assert.equal(formatTime(fixed('finish', 705, 30).answer), '12.15 pm');
   assert.equal(formatTime(fixed('finish', 1410, 75).answer), '12.45 am');
