@@ -190,6 +190,7 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
     frame,
     quote,
     potion: () => balance.time_potion || 0,
+    food: () => balance.food,
     // Total price and longest time for upgrading several walls together.
     upgradeQuote(walls) {
       const total = {};
