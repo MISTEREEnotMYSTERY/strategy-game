@@ -7,6 +7,7 @@ import { loadGame } from './store.js';
 import { startClock } from './clock.js';
 import './gallery.js';
 import { createCreatures } from './creatures.js';
+import { createMissions } from './missions.js';
 import { createEconomy } from './economy.js';
 
 const canvas = document.querySelector('#game');
@@ -88,6 +89,7 @@ async function start() {
   let t = 0;
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
+    if (document.body.classList.contains('battling')) return; // the battle draws instead
     view.update(dt);
     view.onFrame?.(dt);
     if (moving) animate(dt, t += dt);
@@ -96,10 +98,11 @@ async function start() {
   });
   await step(100);
   document.querySelector('#loading').remove();
-  const creatures = createCreatures({ scene, minutes: game.state.clock_minutes, onSpend: economy.refresh, getPotion: economy.potion, getBuildings: () => placement?.all() ?? [] });
+  const creatures = createCreatures({ scene, minutes: game.state.clock_minutes, onSpend: economy.refresh, getPotion: economy.potion, getBuildings: () => placement?.all() ?? [], isAway: id => missions?.away(id) });
+  const missions = createMissions({ minutes: game.state.clock_minutes, onSpend: economy.refresh, getCreatures: creatures.list, getPotion: economy.potion });
   let elapsed = 0;
   view.onFrame = dt => { if (moving) creatures.frame(dt, elapsed += dt); };
-  startClock(game.state.clock_minutes, (m, running) => { economy.tick(m, running); creatures.tick(m); });
+  startClock(game.state.clock_minutes, (m, running) => { economy.tick(m, running); creatures.tick(m); missions.tick(m); });
 }
 
 start().catch(err => {
