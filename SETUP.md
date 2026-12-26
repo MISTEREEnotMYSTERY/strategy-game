@@ -109,3 +109,6 @@ Difficulty: js/maths/questions.js. Rewards: js/maths/rewards.js.
 ## Creatures (Stage 9, run supabase/migrations/011_creatures.sql once)
 Balance: creature_types table. Rewards: reward_tiers table. Training runs on the game clock.
 Test: recruit, answer wrongly, refresh (attempts stay used), answer correctly, skip time.
+
+## Time potion (run supabase/migrations/012_time_potion.sql once)
+Questions: activities table. Correct answers add potion minutes (reward_tiers), usable on any timer.
