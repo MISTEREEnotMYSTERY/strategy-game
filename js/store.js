@@ -3,7 +3,7 @@ import { supabase } from './supabase.js';
 const MESSAGES = {
   KV_CLOSED: 'This question is already finished.',
   KV_HALL: 'Upgrade your Town Hall first.',
-  KV_LIMIT: 'You have reached the limit for this building.',
+  KV_LIMIT: 'Limit reached. Upgrade your Town Hall for more.',
   KV_POOR: 'Not enough resources.',
   KV_MAX: 'This building is at its top level.',
   KV_OVERLAP: 'Another building is already there.',
