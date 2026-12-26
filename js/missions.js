@@ -13,14 +13,14 @@ const $ = s => document.querySelector(s);
 const ICONS = { gold: '🪙', wood: '🪵', stone: '🪨', food: '🌾' };
 const loot = r => Object.entries(r).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${ICONS[k]}`).join(' ') || 'nothing';
 
-export function createMissions({ minutes, onSpend, getCreatures, getPotion }) {
+export function createMissions({ minutes, onSpend, getCreatures, getPicture, getPotion }) {
   let data = null, tab = 'forest', busy = false, asking = null, types = [];
   const team = new Set();
   const away = id => !!data?.missions.some(m => m.creature_ids.includes(id) && m.status === 'active' && (m.kind === 'attack' || m.ends > minutes));
   const ready = () => getCreatures().filter(c => !c.job && !away(c.id));
   const stats = c => {
     const y = types.find(t => t.type === c.type), boost = 1 + 0.2 * (c.level - 1);
-    return { ...c, name: y.name, speed: y.speed, hp: y.hp * boost, attack: y.attack * boost, defence: y.defence * boost,
+    return { ...c, name: y.name, img: getPicture(c.type, c.level), speed: y.speed, hp: y.hp * boost, attack: y.attack * boost, defence: y.defence * boost,
       power: Math.round((y.attack + y.defence) * boost) };
   };
 
@@ -66,15 +66,21 @@ export function createMissions({ minutes, onSpend, getCreatures, getPotion }) {
     const chosen = ready().filter(c => team.has(c.id)).map(stats);
     const power = chosen.reduce((n, c) => n + c.power, 0);
     $('#teamInfo').textContent = `Team strength: ${power}. Tick creatures to send:`;
-    $('#team').replaceChildren(...ready().map(c => {
-      const s = stats(c), label = document.createElement('label'), box = document.createElement('input');
-      box.type = 'checkbox';
-      box.checked = team.has(c.id);
-      box.onchange = () => { box.checked ? team.add(c.id) : team.delete(c.id); render(); };
-      label.append(box, ` ${s.name} Lv ${c.level} (${s.power})`);
-      return label;
+    // One row per creature type, highest level first.
+    $('#team').replaceChildren(...types.map(type => {
+      const row = document.createElement('div'), mine = ready().filter(c => c.type === type.type).sort((a, b) => b.level - a.level);
+      row.append(Object.assign(document.createElement('b'), { textContent: type.name }));
+      row.append(...mine.map(c => {
+        const label = document.createElement('label'), box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = team.has(c.id);
+        box.onchange = () => { box.checked ? team.add(c.id) : team.delete(c.id); render(); };
+        label.append(box, ` Lv ${c.level} (${stats(c).power})`);
+        return label;
+      }));
+      if (!mine.length) row.append('none free');
+      return row;
     }));
-    if (!ready().length) $('#team').textContent = 'No creatures are free. Recruit or wait for them to return.';
     let cards;
     if (tab === 'forest') {
       const offers = data.offers.map(o => {
