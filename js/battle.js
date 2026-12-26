@@ -79,7 +79,7 @@ export function runBattle(base, army) {
     const [c] = waiting.splice(index, 1), model = makeCreature(c.type, c.level);
     model.position.copy(point);
     group.add(model);
-    units.push({ ...c, model, cool: 0.3, life: c.hp * 4, max: c.hp * 4, bar: healthBar(model, 3) });
+    units.push({ ...c, model, cool: 0.3, life: Math.round(c.hp), max: Math.round(c.hp), /* same as the card */ bar: healthBar(model, 3) });
     started = true;
     drawBar();
   };
