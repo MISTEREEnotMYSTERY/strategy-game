@@ -1,7 +1,9 @@
 // Settings > Building guide. Pictures are drawn from the real game models, so they never go out of date.
 import * as THREE from 'three';
 import { BUILDINGS } from './buildings.js';
-import { CELL, hallNeeded } from './grid.js';
+import { CELL, hallNeeded, towerRange, storageCap, limitFor, creatureLimit, maxLevel } from './grid.js';
+import { supabase } from './supabase.js';
+import { formatDuration } from './maths/time.js';
 import { makeModel } from './models.js';
 
 const $ = s => document.querySelector(s);
@@ -35,6 +37,43 @@ function pictures(type) {
   return cache[type];
 }
 
+const ICONS = { gold: '🪙', wood: '🪵', stone: '🪨', food: '🌾' };
+let rules; // balance tables, loaded once from the database
+const loadRules = () => rules ||= Promise.all(['building_levels', 'production_levels', 'building_definitions']
+  .map(async table => { const { data, error } = await supabase.from(table).select('*'); if (error) throw error; return data; }))
+  .catch(error => { rules = null; throw error; });
+const price = cost => Object.entries(cost || {}).map(([k, v]) => `${v} ${ICONS[k]}`).join(' ') || 'Free';
+
+async function details(type, level, src) {
+  const lines = [];
+  try {
+    const [levels, production, definitions] = await loadRules();
+    const find = (rows, l) => rows.find(r => r.type === type && r.level === l);
+    const now = find(levels, level), made = find(production, level), def = definitions.find(d => d.type === type);
+    if (now) lines.push(['❤️ HP', now.hp]);
+    if (type === 'tower') lines.push(['⚔️ Damage per second', now?.dps], ['🎯 Range', `${towerRange(level) / CELL} grid squares`]);
+    if (made) lines.push(['📦 Produces', `${made.amount} ${ICONS[made.resource]} every ${made.interval_minutes} game min`],
+      ['Holds up to', `${made.capacity} ${ICONS[made.resource]}`]);
+    if (type === 'townhall') {
+      const hall = [{ type, level }];
+      lines.push(['Storage per resource', storageCap(hall)], ['Of each building type', limitFor(hall, 'farm')],
+        ['Walls', limitFor(hall, 'wall')], ['Creatures', creatureLimit(hall)],
+        ['Highest building level', maxLevel(hall, 'farm')], ['Highest wall level', maxLevel(hall, 'wall')]);
+    }
+    const before = find(levels, level - 1);
+    if (level === 1 && def) lines.push(['Build cost', price(def.build_cost)], ['Build time', formatDuration(def.build_minutes)]);
+    else if (before) lines.push(['Upgrade cost', price(before.upgrade_cost)], ['Upgrade time', formatDuration(before.upgrade_minutes)]);
+    if (level > 1 && type !== 'townhall') lines.push(['Needs', `Town Hall ${hallNeeded(type, level - 1)}`]);
+  } catch {
+    lines.push(['Details', 'Could not be loaded. Check your internet and try again.']);
+  }
+  $('#infoTitle').textContent = `${BUILDINGS[type].name} · Level ${level}`;
+  $('#infoImage').src = src;
+  $('#infoList').replaceChildren(...lines.flatMap(([name, value]) => [['dt', name], ['dd', value]]
+    .map(([tag, text]) => Object.assign(document.createElement(tag), { textContent: text }))));
+  if (!$('#guideInfo').open) $('#guideInfo').showModal();
+}
+
 function show(type) {
   [...$('#guideTabs').children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.type === type)));
   try {
@@ -43,7 +82,12 @@ function show(type) {
       img.src = src;
       img.alt = `${BUILDINGS[type].name} level ${i + 1}`;
       text.textContent = `Level ${i + 1}${i && type !== 'townhall' ? ` · Town Hall ${hallNeeded(type, i)}` : ''}`;
-      card.append(img, text);
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.setAttribute('aria-label', `${BUILDINGS[type].name} level ${i + 1} details`);
+      open.onclick = () => details(type, i + 1, src);
+      open.append(img, text);
+      card.append(open);
       return card;
     }));
   } catch {
