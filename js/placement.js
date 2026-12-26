@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BUILDINGS } from './buildings.js';
-import { CELL, PLOT, isLand, size, centre, originAt, problem, limitFor } from './grid.js';
+import { CELL, PLOT, isLand, size, centre, originAt, problem, limitFor, towerRange } from './grid.js';
 import { makeModel } from './models.js';
 import { createBulk, shade } from './bulk.js';
 import { loadGame, saveBuilding, removeBuilding, newId } from './store.js';
@@ -31,6 +31,14 @@ export function createPlacement({ scene, camera, onChange, onState, onSpend, get
   marker.visible = false;
   scene.add(land, grid, marker);
 
+  // Green circle showing how far a Defence Tower can shoot.
+  const reach = new THREE.Group();
+  const tint = opacity => new THREE.MeshBasicMaterial({ color: 0x1fbf3a, transparent: true, opacity, depthWrite: false });
+  reach.add(new THREE.Mesh(new THREE.CircleGeometry(1, 64).rotateX(-Math.PI / 2), tint(0.22)),
+    new THREE.Mesh(new THREE.RingGeometry(0.975, 1, 64).rotateX(-Math.PI / 2), tint(0.8)));
+  reach.visible = false;
+  scene.add(reach);
+
   function mark(b, color) {
     const s = size(b.type, b.rot), c = centre(b);
     marker.scale.set(s.w * CELL, 1, s.d * CELL);
@@ -51,6 +59,12 @@ export function createPlacement({ scene, camera, onChange, onState, onSpend, get
     grid.visible = !!draft;
     meshes.forEach((mesh, id) => shade(mesh, !draft && id === selected && current?.type === 'wall'));
     marker.visible = false;
+    reach.visible = current?.type === 'tower';
+    if (reach.visible) {
+      const c = centre(current), r = towerRange(current.level);
+      reach.scale.set(r, 1, r);
+      reach.position.set(c.x, 0.34, c.z);
+    }
     if (draft) { place(ghost, draft); mark(draft, issue ? 0xe5383b : 0x35d04f); }
     else if (current) mark(current, 0xffd21f);
     onState({ draft, selected: draft ? null : current, issue });
