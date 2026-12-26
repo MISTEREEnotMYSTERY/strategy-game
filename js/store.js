@@ -1,6 +1,9 @@
 import { supabase } from './supabase.js';
 
 const MESSAGES = {
+  KV_BUSY: 'That creature is busy.',
+  KV_TEAM: 'This team does not meet the mission needs.',
+  KV_COOLDOWN: 'Your army is still resting.',
   KV_CLOSED: 'This question is already finished.',
   KV_HALL: 'Upgrade your Town Hall first.',
   KV_LIMIT: 'Limit reached. Upgrade your Town Hall for more.',
