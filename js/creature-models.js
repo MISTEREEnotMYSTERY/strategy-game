@@ -6,7 +6,10 @@ const cone = (r, h) => new THREE.ConeGeometry(r, h, 6);
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 
 // Every creature faces +z. parts: body bobs, legs swing, wings flap.
-export function makeCreature(type) {
+// Creatures evolve at levels 3 and 5.
+export const stageOf = level => (level >= 5 ? 3 : level >= 3 ? 2 : 1);
+export function makeCreature(type, level = 1) {
+  const stage = stageOf(level);
   const g = new THREE.Group(), body = new THREE.Group(), legs = [], wings = [];
   g.add(body);
   const part = (geo, color, x, y, z, parent = body) => add(parent, geo, color, x, y, z, false);
@@ -33,6 +36,31 @@ export function makeCreature(type) {
     [-0.68, 0.68].forEach(x => wings.push(part(box(0.2, 0.8, 0.55), 0x3f348f, x, 1, 0)));
     part(new THREE.OctahedronGeometry(0.18), 0x5ff0ff, 0.8, 1.9, 0.3); feet(0xffb000, 0.22, 0.01);
   }
+  const gold = 0xffc933, crystal = new THREE.OctahedronGeometry(0.22);
+  if (stage > 1) { // evolved: bigger, with new features for each kind
+    if (type === 'boulderback') {
+      [[-0.6, 1.5, 0], [0.6, 1.5, -0.3], [0, 1.6, -0.8]].forEach(p => part(cone(0.25, 0.8), 0xd9d3c4, ...p));
+      [-0.3, 0.3].forEach(x => part(cone(0.12, 0.5), 0xf7f0e0, x, 1.3, 1));
+    } else if (type === 'zipfox') {
+      [-0.3, 0.3].forEach(x => part(cone(0.28, 1.2), 0xf28c28, x, 1.2, -1.05).rotation.x = -0.9);
+      part(box(0.6, 0.18, 0.5), 0x3f6fc4, 0, 1.02, 0.45);
+    } else if (type === 'honeyhauler') {
+      part(box(0.55, 0.4, 0.55), gold, 0, 2.28, -0.3);
+      [-0.55, 0.55].forEach(x => wings.push(part(box(0.55, 0.05, 0.35), 0xcdefff, x, 1.45, -0.45)));
+    } else {
+      [-0.9, 0.9].forEach(x => wings.push(part(box(0.3, 0.55, 0.45), 0x8b7fe8, x, 1.15, -0.15)));
+      part(crystal, 0x5ff0ff, -0.8, 1.9, 0.3);
+    }
+  }
+  if (stage > 2) { // final form: a golden crown and crystals
+    // Sit the crown on each head, and set the crystals into each body.
+    const [y, z] = { boulderback: [1.33, 0.85], zipfox: [1.74, 0.6], honeyhauler: [1.74, 0.8], sparkowl: [1.76, 0] }[type];
+    const [gx, gy, gz] = { boulderback: [0.9, 1, -0.15], zipfox: [0.52, 0.85, -0.2], honeyhauler: [0.52, 1.2, 0], sparkowl: [0.4, 0.6, 0.4] }[type];
+    part(new THREE.CylinderGeometry(0.28, 0.24, 0.16, 8), gold, 0, y, z);
+    [-0.18, 0, 0.18].forEach(x => part(cone(0.08, 0.28), gold, x, y + 0.2, z));
+    [-gx, gx].forEach(x => part(crystal, 0x5ff0ff, x, gy, gz));
+  }
+  g.scale.setScalar([1, 1.2, 1.4][stage - 1]);
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.8, 16).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.22, depthWrite: false }));
   shadow.position.y = 0.3;
