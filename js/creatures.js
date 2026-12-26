@@ -3,8 +3,9 @@ import * as THREE from 'three';
 import { supabase } from './supabase.js';
 import { call, newId } from './store.js';
 import { toast } from './ui.js';
-import { isLand, CELL, PLOT } from './grid.js';
-import { makeCreature, animate } from './creature-models.js';
+import { isLand, CELL, PLOT, maxLevel, hallNeeded } from './grid.js';
+import { askPotion } from './potion.js';
+import { makeCreature, animate, stageOf } from './creature-models.js';
 import { formatTime, formatDuration, wrap } from './maths/time.js';
 import { parseDuration } from './maths/answers.js';
 import { timeline } from './maths/timeline.js';
@@ -17,20 +18,21 @@ const price = (cost, times = 1) => Object.entries(cost).map(([k, v]) => `${v * t
 function portraits(types) {
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
   r.setSize(200, 200);
-  const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-1.7, 1.7, 1.7, -1.7, 0.1, 50);
+  const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-2.5, 2.5, 2.5, -2.5, 0.1, 50);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 2.6));
   camera.position.set(6, 6, 10);
-  camera.lookAt(0, 1, 0);
-  const out = Object.fromEntries(types.map(t => {
-    const model = makeCreature(t.type);
+  camera.lookAt(0, 1.4, 0);
+  const out = {};
+  for (const t of types) for (const level of [1, 3, 5]) {
+    const model = makeCreature(t.type, level);
     scene.add(model); r.render(scene, camera); scene.remove(model);
-    return [t.type, r.domElement.toDataURL()];
-  }));
+    out[t.type + stageOf(level)] = r.domElement.toDataURL();
+  }
   r.dispose(); r.forceContextLoss();
   return out;
 }
 
-export function createCreatures({ scene, minutes, onSpend, getPotion }) {
+export function createCreatures({ scene, minutes, onSpend, getPotion, getBuildings }) {
   let types = [], list = [], pictures = {}, tab = 'owned', busy = false, asking = null, retryAt = 0;
   const actors = new Map();
   const typeOf = c => types.find(t => t.type === c.type);
@@ -45,11 +47,14 @@ export function createCreatures({ scene, minutes, onSpend, getPotion }) {
   function setList(rows) {
     list = rows;
     // Trained creatures appear in the world. New recruits appear when training ends.
-    for (const c of list) if (!(c.job === 'recruit') && !actors.has(c.id)) {
-      const model = makeCreature(c.type);
-      model.position.copy(spot());
+    for (const c of list) {
+      const old = actors.get(c.id);
+      if (c.job === 'recruit' || old?.stage === stageOf(c.level)) continue;
+      const model = makeCreature(c.type, c.level);
+      model.position.copy(old?.model.position ?? spot());
+      if (old) scene.remove(old.model);
       scene.add(model);
-      actors.set(c.id, { model, target: spot(), wait: Math.random() * 3 });
+      actors.set(c.id, { model, stage: stageOf(c.level), target: spot(), wait: Math.random() * 3 });
     }
     render();
   }
@@ -72,7 +77,7 @@ export function createCreatures({ scene, minutes, onSpend, getPotion }) {
   function card(t, c) {
     const el = document.createElement('article'), level = c?.level || 1, boost = 1 + 0.2 * (level - 1);
     const stat = v => Math.round(v * boost);
-    let html = `<img src="${pictures[t.type]}" alt="${t.name}"><h3>${t.name}${c ? ` · Level ${level}` : ''}</h3>
+    let html = `<img src="${pictures[t.type + stageOf(level)]}" alt="${t.name}"><h3>${t.name}${c ? ` · Level ${level}` : ''}</h3>
       <p><b>${t.role}</b>. ${t.description}</p>
       <p>❤️ ${stat(t.hp)} ⚔️ ${stat(t.attack)} 🛡️ ${stat(t.defence)} 👟 ${t.speed}</p><p>✨ ${t.ability}</p>`;
     if (!c) html += `<p>Cost: ${price(t.cost)}<br>Training: ${formatDuration(t.train_minutes)}</p><button data-act="recruit">Recruit</button>`;
@@ -82,7 +87,9 @@ export function createCreatures({ scene, minutes, onSpend, getPotion }) {
       <button data-act="potion">🧪 Use potion</button>`;
     else {
       const mins = t.train_minutes + 65 * level;
-      html += '<p><b>✔ Ready for missions</b></p>' + (level < 5
+      const locked = level >= Math.min(5, maxLevel(getBuildings(), 'farm')); // same caps as resource buildings
+      html += '<p><b>✔ Ready for missions</b></p>' + (level < 5 && locked
+        ? `<p>Needs Town Hall ${hallNeeded('farm', level)} to upgrade</p>` : level < 5
         ? `<p>Upgrade: ${price(t.cost, level)}<br>Training: ${formatDuration(mins)}</p><button data-act="upgrade">Upgrade</button>` : '<p>Top level</p>');
     }
     // One question for each training job; it stays until answered.
@@ -94,7 +101,8 @@ export function createCreatures({ scene, minutes, onSpend, getPotion }) {
       button.onclick = () => {
         if (act === 'recruit') send('recruit_creature', { p_id: newId(), p_type: t.type }, true).then(ok => { if (ok) { tab = 'owned'; render(); } });
         else if (act === 'upgrade') send('upgrade_creature', { p_id: c.id, p_level: c.level }, true);
-        else if (act === 'potion') send('use_potion', { p_kind: 'creature', p_id: c.id }, true).then(r => r && toast(`Used ${formatDuration(r.used)} of potion.`));
+        else if (act === 'potion') askPotion(getPotion(), left(c)).then(amount => amount &&
+          send('use_potion', { p_kind: 'creature', p_id: c.id, p_minutes: amount }, true).then(r => r && toast(`Used ${formatDuration(r.used)} of potion.`)));
         else ask(c);
       };
     });
