@@ -30,7 +30,7 @@ function portraits(types) {
   return out;
 }
 
-export function createCreatures({ scene, minutes, onSpend }) {
+export function createCreatures({ scene, minutes, onSpend, getPotion }) {
   let types = [], list = [], pictures = {}, tab = 'owned', busy = false, asking = null, retryAt = 0;
   const actors = new Map();
   const typeOf = c => types.find(t => t.type === c.type);
@@ -52,10 +52,6 @@ export function createCreatures({ scene, minutes, onSpend }) {
       actors.set(c.id, { model, target: spot(), wait: Math.random() * 3 });
     }
     render();
-    if (asking && !asking.done && !list.find(c => c.id === asking.id)?.job) {
-      $('#qMsg').textContent = 'Training has finished!';
-      $('#qForm').hidden = true;
-    }
   }
   async function send(name, args, spent) {
     if (busy) return null;
@@ -64,7 +60,7 @@ export function createCreatures({ scene, minutes, onSpend }) {
     try {
       const reply = await call(name, args);
       setList(reply.creatures || reply);
-      if (spent) onSpend();
+      if (spent) await onSpend(); // the cards need the new potion balance
       return reply;
     } catch (e) {
       toast(`${e.message} Check before trying again.`);
@@ -79,27 +75,29 @@ export function createCreatures({ scene, minutes, onSpend }) {
     let html = `<img src="${pictures[t.type]}" alt="${t.name}"><h3>${t.name}${c ? ` · Level ${level}` : ''}</h3>
       <p><b>${t.role}</b>. ${t.description}</p>
       <p>❤️ ${stat(t.hp)} ⚔️ ${stat(t.attack)} 🛡️ ${stat(t.defence)} 👟 ${t.speed}</p><p>✨ ${t.ability}</p>`;
-    const times = mins => `Starts ${formatTime(minutes)}, finishes ${formatTime(minutes + mins)}`;
-    if (!c) html += `<p>Cost: ${price(t.cost)}<br>Training: ${formatDuration(t.train_minutes)}<br>${times(t.train_minutes)}</p><button data-act="recruit">Recruit</button>`;
+    if (!c) html += `<p>Cost: ${price(t.cost)}<br>Training: ${formatDuration(t.train_minutes)}</p><button data-act="recruit">Recruit</button>`;
     else if (c.job) html += `<p><b>${c.job === 'recruit' ? 'Training' : 'Upgrading'}</b> · not available for missions<br>
       Started ${formatTime(c.started)}<br>Finishes ${formatTime(c.ends)}</p>
       <progress max="1" data-id="${c.id}"></progress>
-      ${c.solved || c.attempts >= 3 ? '<p>Question used for this training.</p>' : '<button data-act="ask">⏱ Speed up: answer a question</button>'}`;
+      <button data-act="potion">🧪 Use potion</button>`;
     else {
       const mins = t.train_minutes + 65 * level;
       html += '<p><b>✔ Ready for missions</b></p>' + (level < 5
-        ? `<p>Upgrade: ${price(t.cost, level)}<br>Training: ${formatDuration(mins)}<br>${times(mins)}</p><button data-act="upgrade">Upgrade</button>` : '<p>Top level</p>');
+        ? `<p>Upgrade: ${price(t.cost, level)}<br>Training: ${formatDuration(mins)}</p><button data-act="upgrade">Upgrade</button>` : '<p>Top level</p>');
     }
+    // One question for each training job; it stays until answered.
+    if (c && c.q_duration && !c.solved && c.attempts < 3) html += '<button data-act="ask">🧪 Earn potion: answer a question</button>';
     el.innerHTML = html;
-    const button = el.querySelector('button');
-    if (button) {
-      button.disabled = busy;
+    el.querySelectorAll('button').forEach(button => {
+      const act = button.dataset.act;
+      button.disabled = busy || (act === 'potion' && !getPotion());
       button.onclick = () => {
-        if (button.dataset.act === 'recruit') send('recruit_creature', { p_id: newId(), p_type: t.type }, true).then(ok => { if (ok) { tab = 'owned'; render(); } });
-        else if (button.dataset.act === 'upgrade') send('upgrade_creature', { p_id: c.id, p_level: c.level }, true);
+        if (act === 'recruit') send('recruit_creature', { p_id: newId(), p_type: t.type }, true).then(ok => { if (ok) { tab = 'owned'; render(); } });
+        else if (act === 'upgrade') send('upgrade_creature', { p_id: c.id, p_level: c.level }, true);
+        else if (act === 'potion') send('use_potion', { p_kind: 'creature', p_id: c.id }, true).then(r => r && toast(`Used ${formatDuration(r.used)} of potion.`));
         else ask(c);
       };
-    }
+    });
     return el;
   }
   function render() {
@@ -117,13 +115,12 @@ export function createCreatures({ scene, minutes, onSpend }) {
     });
   }
 
-  // Type 2 question: the planned start and finish stay the same however often the page reloads.
+  // Type 2 question about the creature's day. The database saved it, so a refresh shows the same one.
   function ask(c) {
-    const start = wrap(Math.floor(c.started));
-    asking = { id: c.id, job: c.job_no, done: false,
-      q: { type: 'duration', start, duration: c.duration, finish: wrap(start + c.duration), answer: c.duration } };
-    const q = asking.q;
-    $('#qText').textContent = `${typeOf(c).name}'s training starts at ${formatTime(q.start)} and should finish at ${formatTime(q.finish)}. How long is the training?`;
+    const start = c.q_start, duration = c.q_duration;
+    asking = { id: c.id, job: c.job_no, done: false, q: { type: 'duration', start, duration, finish: wrap(start + duration), answer: duration } };
+    const q = asking.q, name = typeOf(c).name;
+    $('#qText').textContent = `${name} started ${c.q_activity} at ${formatTime(q.start)} and stopped at ${formatTime(q.finish)}${start + duration >= 1440 ? ' the next day' : ''}. How long was ${name} ${c.q_activity}?`;
     $('#qMsg').textContent = `Attempts left: ${3 - c.attempts}`;
     $('#qTimeline').innerHTML = $('#qAnswer').value = '';
     $('#qForm').hidden = false;
@@ -134,10 +131,10 @@ export function createCreatures({ scene, minutes, onSpend }) {
     const answer = parseDuration($('#qAnswer').value);
     if (!answer.ok) return void ($('#qMsg').textContent = answer.reason); // no attempt used
     const current = asking;
-    const r = await send('answer_training', { p_id: current.id, p_job: current.job, p_minutes: answer.value });
+    const r = await send('answer_training', { p_id: current.id, p_job: current.job, p_minutes: answer.value }, true);
     if (!r) return void ($('#qMsg').textContent = 'That could not be checked. Close this and try again.');
     current.done = r.correct || r.attempts >= 3;
-    $('#qMsg').textContent = r.correct ? `Correct! Training is ${r.reward} min shorter.`
+    $('#qMsg').textContent = r.correct ? `Correct! +${r.reward} min of time potion.`
       : current.done ? `The answer is ${formatDuration(current.q.duration)}.` : `Not yet. ${hint(current.q, answer.value)} Attempts left: ${3 - r.attempts}`;
     if (current.done) {
       $('#qForm').hidden = true;
