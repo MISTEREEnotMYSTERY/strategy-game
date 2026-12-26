@@ -118,3 +118,5 @@ body.busy #bulkbar{pointer-events:none;opacity:.6}
 #qTimeline svg{width:100%;height:auto}
 @keyframes bob{50%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion:reduce){#zooGrid img{animation:none}}
+#resources em{font-style:normal;font-weight:bold}
+@media (max-width:700px){ #resources{flex-wrap:wrap} #collectAll{top:84px} }
