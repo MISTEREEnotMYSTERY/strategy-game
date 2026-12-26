@@ -4,6 +4,7 @@ import { supabase } from './supabase.js';
 import { call, loadGame, toBuilding } from './store.js';
 import { centre, storageCap, maxLevel, hallNeeded } from './grid.js';
 import { toast } from './ui.js';
+import { formatDuration } from './maths/time.js';
 
 const $ = s => document.querySelector(s);
 const ICONS = { gold: '🪙', wood: '🪵', stone: '🪨', food: '🌾' };
@@ -43,6 +44,7 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
 
   function showBalance(s) {
     balance = s;
+    document.querySelector('#potion').textContent = formatDuration(s.time_potion || 0);
     ['gold', 'wood', 'stone', 'food'].forEach((k, i) => {
       const el = document.querySelectorAll('#resources b')[i], cap = storageCap(getAll());
       el.textContent = `${s[k]}/${cap}`;
@@ -71,6 +73,7 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
     const cost = info.upgrade_cost;
     const short = cost && Object.entries(cost).some(([k, v]) => balance[k] < v);
     $('#upgrading').hidden = !upgrading;
+    $('#potionBtn').disabled = busy || !balance.time_potion;
     $('#upgrade').hidden = upgrading;
     const locked = cost && selected.level >= maxLevel(getAll(), selected.type);
     $('#upgrade').disabled = busy || !cost || short || locked;
@@ -173,6 +176,10 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
       act(() => call('cancel_upgrade', { p_id: b.id }),
         reply => reply.cancelled ? 'Upgrade cancelled. 80% returned.' : 'That upgrade had already finished.');
   };
+  $('#potionBtn').onclick = () => {
+    const b = selected;
+    if (b) act(() => call('use_potion', { p_kind: 'building', p_id: b.id }), reply => `Used ${formatDuration(reply.used)} of potion.`);
+  };
   $('#collect').onclick = () => one(selected, 'collect');
   $('#upgrade').onclick = () => one(selected, 'upgrade');
   $('#collectAll').onclick = () => act(() => call('collect_all'), reply => `Collected ${reply.collected} resources. Anything over your storage limit stays in the buildings.`);
@@ -180,6 +187,7 @@ export async function createEconomy({ state, update, getBuildings, getAll }) {
   return {
     frame,
     quote,
+    potion: () => balance.time_potion || 0,
     // Total price and longest time for upgrading several walls together.
     upgradeQuote(walls) {
       const total = {};
