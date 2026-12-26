@@ -128,3 +128,6 @@ Test:
 5. Attack tab: tick creatures, Attack, deploy them. Collect loot. Attack again is blocked for 5 game hours.
 6. Refresh during a battle: it shows as lost.
 The fight runs in the browser, so a skilled student could fake the percentage destroyed.
+
+## Enemy HP (run supabase/migrations/016_enemy_hp.sql once)
+Check: start an attack. An enemy Town Hall has the same HP as yours at that level (see Building guide).
