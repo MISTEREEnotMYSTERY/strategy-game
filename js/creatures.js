@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { supabase } from './supabase.js';
 import { call, newId } from './store.js';
 import { toast } from './ui.js';
-import { isLand, CELL, PLOT, maxLevel, hallNeeded } from './grid.js';
+import { isLand, CELL, PLOT, maxLevel, hallNeeded, creatureLimit } from './grid.js';
 import { askPotion } from './potion.js';
 import { makeCreature, animate, stageOf } from './creature-models.js';
 import { formatTime, formatDuration, wrap } from './maths/time.js';
@@ -33,7 +33,7 @@ function portraits(types) {
 }
 
 export function createCreatures({ scene, minutes, onSpend, getPotion, getBuildings }) {
-  let types = [], list = [], pictures = {}, tab = 'owned', busy = false, asking = null, retryAt = 0;
+  let types = [], list = [], pictures = {}, tab = 'owned', kind = null, busy = false, asking = null, retryAt = 0;
   const actors = new Map();
   const typeOf = c => types.find(t => t.type === c.type);
   const left = c => Math.max(0, c.ends - minutes);
@@ -99,7 +99,7 @@ export function createCreatures({ scene, minutes, onSpend, getPotion, getBuildin
       const act = button.dataset.act;
       button.disabled = busy || (act === 'potion' && !getPotion());
       button.onclick = () => {
-        if (act === 'recruit') send('recruit_creature', { p_id: newId(), p_type: t.type }, true).then(ok => { if (ok) { tab = 'owned'; render(); } });
+        if (act === 'recruit') send('recruit_creature', { p_id: newId(), p_type: t.type }, true).then(ok => { if (ok) { tab = 'owned'; kind = t.type; render(); } });
         else if (act === 'upgrade') send('upgrade_creature', { p_id: c.id, p_level: c.level }, true);
         else if (act === 'potion') askPotion(getPotion(), left(c)).then(amount => amount &&
           send('use_potion', { p_kind: 'creature', p_id: c.id, p_minutes: amount }, true).then(r => r && toast(`Used ${formatDuration(r.used)} of potion.`)));
@@ -111,9 +111,23 @@ export function createCreatures({ scene, minutes, onSpend, getPotion, getBuildin
   function render() {
     if (!$('#zoo').open) return;
     document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === tab)));
-    const cards = tab === 'recruit' ? types.map(t => card(t)) : list.filter(typeOf).map(c => card(typeOf(c), c));
+    const limit = creatureLimit(getBuildings()), full = list.length >= limit;
+    $('#zooCount').textContent = `Creatures: ${list.length} / ${limit}${full ? '. Upgrade your Town Hall for more.' : ''}`;
+    kind ??= types[0]?.type;
+    $('#kindTabs').hidden = tab !== 'owned';
+    $('#kindTabs').replaceChildren(...types.map(t => {
+      const b = document.createElement('button');
+      b.textContent = `${t.name} (${list.filter(c => c.type === t.type).length})`;
+      b.setAttribute('aria-pressed', String(t.type === kind));
+      b.onclick = () => { kind = t.type; render(); };
+      return b;
+    }));
+    // One type at a time, highest level first.
+    const cards = tab === 'recruit' ? types.map(t => card(t))
+      : list.filter(c => c.type === kind && typeOf(c)).sort((a, b) => b.level - a.level).map(c => card(typeOf(c), c));
+    if (tab === 'recruit' && full) cards.forEach(el => el.querySelector('button').disabled = true);
     $('#zooGrid').replaceChildren(...cards);
-    if (!cards.length) $('#zooGrid').textContent = 'No creatures yet. Open Recruit to train your first one.';
+    if (!cards.length) $('#zooGrid').textContent = 'None of this creature yet. Open Recruit to train one.';
     bars();
   }
   function bars() {
