@@ -96,7 +96,7 @@ async function start() {
   });
   await step(100);
   document.querySelector('#loading').remove();
-  const creatures = createCreatures({ scene, minutes: game.state.clock_minutes, onSpend: economy.refresh });
+  const creatures = createCreatures({ scene, minutes: game.state.clock_minutes, onSpend: economy.refresh, getPotion: economy.potion });
   let elapsed = 0;
   view.onFrame = dt => { if (moving) creatures.frame(dt, elapsed += dt); };
   startClock(game.state.clock_minutes, (m, running) => { economy.tick(m, running); creatures.tick(m); });
