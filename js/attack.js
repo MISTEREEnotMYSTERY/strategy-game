@@ -1,14 +1,14 @@
 // Spy report, countdown and incoming battles. The database decides every result.
 import { call } from './store.js';
 import { toast } from './ui.js';
-import { replayDefence } from './defence.js';
+import { runDefence } from './defence.js';
 import { formatTime, formatDuration, wrap } from './maths/time.js';
 import { parseTime } from './maths/answers.js';
 import { timeline } from './maths/timeline.js';
 import { hint } from './maths/attempts.js';
 
 const $ = s => document.querySelector(s);
-export function createAttacks({ minutes, onSpend, getBuildings }) {
+export function createAttacks({ minutes, onSpend, getPicture }) {
   let attack = null, at = performance.now(), running = false, busy = false, checked = 0, reported = null, fighting = false;
   const estimate = () => minutes + (running ? Math.min((performance.now() - at) / 1000, 10) : 0);
   // The question uses the arrival before any delay.
@@ -21,24 +21,39 @@ export function createAttacks({ minutes, onSpend, getBuildings }) {
     document.body.classList.remove('intel');
   }
   function report() {
-    const counts = {};
-    for (const u of attack.army) counts[`${u.type[0].toUpperCase()}${u.type.slice(1)} Lv ${u.level}`] = (counts[`${u.type[0].toUpperCase()}${u.type.slice(1)} Lv ${u.level}`] || 0) + 1;
     const incoming = attack.status === 'incoming';
     $('#intelTitle').textContent = incoming ? `🕵️ Spy report: ${attack.enemy} is coming!` : attack.status === 'won' ? '🏆 Your Town Hall stood!' : '💥 Your base was overrun';
     const o = attack.outcome;
     $('#intelBody').textContent = incoming
-      ? `Army: ${Object.entries(counts).map(([k, n]) => `${n} × ${k}`).join(', ')}. Attack strength: ${attack.strength}.\nArrival: ${formatTime(attack.arrival)}${attack.delay ? ` (delayed ${attack.delay} min)` : ''}\nJourney: ${formatDuration(attack.duration)}`
+      ? `Attack strength: ${attack.strength}.\nArrival: ${formatTime(attack.arrival)}${attack.delay ? ` (delayed ${formatDuration(attack.delay)})` : ''}\nJourney: ${formatDuration(attack.duration)}`
       : o.won && !o.forfeit ? `You kept all your resources and gained ${o.loot} gold and wood (if there was room).`
         : `${o.forfeit ? 'The battle was abandoned. ' : ''}Lost: ${o.lost.gold} gold, ${o.lost.wood} wood, ${o.lost.stone} stone, ${o.lost.food} food. Your buildings and creatures are safe.`;
+    showArmy();
+    if (!incoming) $('#intelMsg').textContent = ''; // clear the question's feedback
     const open = incoming && !attack.solved && attack.attempts < 3;
     $('#intelForm').hidden = !open;
     $('#intelQuestion').textContent = !incoming ? '' : `The enemy arrives at ${formatTime(attack.planned)} after travelling for ${formatDuration(attack.duration)}. What time did they set off?`;
     $('#intelTimeline').innerHTML = incoming && !open ? timeline(question()) : '';
-    if (open) $('#intelMsg').textContent = `Attempts left: ${3 - attack.attempts}. A correct answer delays the enemy.`;
+    if (open) $('#intelMsg').textContent = `Attempts left: ${3 - attack.attempts}. A correct answer delays the enemy. Get it early to ambush them too.`;
     $('#intelClose').textContent = incoming ? 'Prepare my defences' : 'Close';
     $('#intel').hidden = false;
     document.body.classList.add('intel');
     document.querySelectorAll('dialog[open]').forEach(d => d.close()); // the report blocks everything
+  }
+  // Enemy creatures by name, highest level first, with pictures.
+  function showArmy() {
+    const groups = new Map();
+    if (attack.status === 'incoming') for (const u of [...attack.army].sort((a, b) => a.type.localeCompare(b.type) || b.level - a.level))
+      groups.set(`${u.type}:${u.level}`, [...(groups.get(`${u.type}:${u.level}`) || []), u]);
+    let missing = false;
+    $('#intelArmy').replaceChildren(...[...groups.values()].map(list => {
+      const [u] = list, card = document.createElement('figure'), img = new Image(), src = getPicture(u.type, u.level);
+      if (src) img.src = src; else missing = true;
+      img.alt = '';
+      card.append(img, `${u.type[0].toUpperCase()}${u.type.slice(1)} Lv ${u.level} ×${list.length}`);
+      return card;
+    }));
+    if (missing) setTimeout(() => !$('#intel').hidden && showArmy(), 1000); // pictures still being drawn
   }
   async function refresh(name = 'attack_status', args) {
     if (busy) return null;
@@ -58,9 +73,9 @@ export function createAttacks({ minutes, onSpend, getBuildings }) {
       fighting = true;
       close();
       document.querySelectorAll('dialog[open]').forEach(d => d.close());
-      const stayed = await replayDefence(getBuildings(), attack.army, attack.outcome);
+      const result = await runDefence(attack.outcome);
       for (let tries = 0; tries < 4; tries++) {
-        const reply = await refresh(stayed ? 'finish_attack' : 'attack_status', stayed ? { p_id: attack.id } : undefined);
+        const reply = await refresh(result ? 'finish_attack' : 'attack_status', result ? { p_id: attack.id, p_won: result.won } : undefined);
         if (reply && attack.status !== 'arrived') break;
         await new Promise(r => setTimeout(r, 3000));
       }
@@ -91,7 +106,7 @@ export function createAttacks({ minutes, onSpend, getBuildings }) {
     if (!r) return;
     $('#intelAnswer').value = '';
     report();
-    $('#intelMsg').textContent = r.correct ? `Correct! The enemy is delayed by ${r.bonus} min.`
+    $('#intelMsg').textContent = r.correct ? `Correct! The enemy is delayed by ${formatDuration(r.bonus)}.${r.ambushed ? ` Your ambush removed ${r.ambushed} enemy creature${r.ambushed > 1 ? 's' : ''}!` : ''}`
       : r.attempts >= 3 ? `The answer is ${formatTime(q.answer)}` : `Not yet. ${hint(q, answer.value)} Attempts left: ${3 - r.attempts}`;
   };
   call('is_developer').then(yes => {

@@ -1,85 +1,84 @@
-// Replays the battle the server has already decided, on your own base.
+// Shows the incoming battle in real time, with speed-up buttons.
+import * as THREE from 'three';
 import { setupStage, healthBar } from './battle.js';
 import { makeModel } from './models.js';
 import { makeCreature, animate } from './creature-models.js';
 import { createEffects } from './effects.js';
 import { BUILDINGS } from './buildings.js';
-import { centre, towerRange } from './grid.js';
-import * as THREE from 'three';
+import { createSim, TIME_LIMIT } from './sim.js';
 
 const $ = s => document.querySelector(s);
-export function replayDefence(base, army, outcome) {
-  const stage = setupStage(), { renderer, scene, view } = stage, group = new THREE.Group(), fx = createEffects(group);
+export function runDefence(snapshot) {
+  const stage = setupStage(), { renderer, scene, view } = stage, group = new THREE.Group(), fx = createEffects(group), shown = new Map();
   scene.add(group);
   document.body.classList.add('battling');
   $('#battle').hidden = false;
+  $('#speed').hidden = false;
   $('#army').replaceChildren();
   $('#endBattle').hidden = true;
   view.reset();
   stage.onTap = () => {};
   const up = (p, y) => new THREE.Vector3(p.x, y, p.z);
-  const buildings = base.map(b => {
-    const def = BUILDINGS[b.type], model = makeModel(b.type, def.w * 2, def.d * 2, b.level, b.status), c = centre(b);
-    model.position.set(c.x, 0, c.z);
+  const sim = createSim(snapshot, (kind, from, to, amount) => {
+    const building = !!BUILDINGS[to.type], height = building ? 7 : 3.5;
+    const number = () => fx.damage(up(to, height), amount, building ? '#127a22' : '#d11a1a');
+    if (kind === 'blow') number();
+    else fx.shoot(kind, up(from, kind === 'arrow' ? 7 : 2), () => up(to, 1.5), number);
+  });
+  for (const b of sim.buildings) {
+    const def = BUILDINGS[b.type], model = makeModel(b.type, def.w * 2, def.d * 2, b.level);
+    model.position.set(b.x, 0, b.z);
     model.rotation.y = b.rot * Math.PI / 2;
     group.add(model);
-    const fall = outcome.falls.find(f => f.id === b.id);
-    return { ...b, x: c.x, z: c.z, model, fall: fall?.at, bar: b.type === 'wall' ? null : healthBar(model, 9) };
-  });
-  const raiders = army.map((u, i) => {
-    const model = makeCreature(u.type, u.level), a = i / army.length * Math.PI * 2;
-    model.position.set(Math.cos(a) * 30 - 6, 0, Math.sin(a) * 30);
+    shown.set(b, { model, bar: b.type === 'wall' ? null : healthBar(model, 9) });
+  }
+  for (const [list, colour] of [[sim.raiders, 0xe03131], [sim.defenders, 0x2f9e44]]) for (const u of list) {
+    const model = makeCreature(u.type, u.level), ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1.15, 24).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color: colour }));
+    ring.position.y = 0.35; // red ring: enemy, green ring: yours
+    model.add(ring);
     group.add(model);
-    return { model, cool: Math.random() };
-  });
-  let last = performance.now(), time = 0, frameId;
+    shown.set(u, { model, bar: healthBar(model, 3) });
+  }
+  let speed = 1, last = performance.now(), t = 0, frameId;
+  const buttons = [...document.querySelectorAll('[data-speed]')];
+  const setSpeed = n => { speed = n; buttons.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === n))); };
+  buttons.forEach(b => b.onclick = () => setSpeed(Number(b.dataset.speed)));
+  setSpeed(1);
   return new Promise(resolve => {
-    const done = () => {
+    const done = result => {
       cancelAnimationFrame(frameId);
       scene.remove(group);
-      $('#battle').hidden = true;
+      $('#battle').hidden = $('#speed').hidden = true;
       $('#endBattle').hidden = false;
       document.body.classList.remove('battling');
-      document.removeEventListener('visibilitychange', hidden);
-      resolve(!document.hidden);
+      document.removeEventListener('visibilitychange', quit);
+      resolve(result);
     };
-    const hidden = () => document.hidden && done();
-    document.addEventListener('visibilitychange', hidden);
+    const quit = () => document.hidden && done(null); // leaving forfeits
+    document.addEventListener('visibilitychange', quit);
     const loop = now => {
       const dt = Math.min((now - last) / 1000, 0.1);
-      time += (now - last) / 1000; // real time, to match the server
       last = now;
+      let result = null;
+      for (let i = 0; i < speed && !result; i++) result = sim.step(dt);
+      t += dt * speed;
       renderer.setSize(innerWidth, innerHeight, false);
       view.update(dt);
       stage.water(dt);
-      const standing = buildings.filter(b => !b.fall || time < b.fall);
-      for (const b of buildings) {
-        if (b.fall && time >= b.fall) b.model.scale.y = 0.12;
-        if (b.bar) b.bar.scale.x = 2.4 * (b.fall ? Math.max(0, 1 - time / b.fall) : 1);
+      for (const [thing, { model, bar }] of shown) {
+        if (bar) bar.scale.x = 2.4 * Math.max(0, thing.hp) / thing.max;
+        if (BUILDINGS[thing.type]) { if (thing.hp <= 0) model.scale.y = 0.12; continue; }
+        model.visible = thing.hp > 0;
+        model.position.set(thing.x, 0, thing.z);
+        model.rotation.y = thing.heading || 0;
+        animate(model, t, thing.walking);
       }
-      // Raiders head for whatever the server says falls next.
-      const next = standing.filter(b => b.fall).sort((a, b) => a.fall - b.fall)[0] || standing.find(b => b.type === 'townhall');
-      raiders.forEach((r, i) => {
-        if (!next) return;
-        const p = r.model.position, dx = next.x + Math.cos(i) * 4 - p.x, dz = next.z + Math.sin(i) * 4 - p.z, gap = Math.hypot(dx, dz);
-        const walking = gap > 0.5;
-        if (walking) { const s = Math.min(gap, 8 * dt); p.x += dx / gap * s; p.z += dz / gap * s; r.model.rotation.y = Math.atan2(dx, dz); }
-        else if ((r.cool -= dt) <= 0) { r.cool = 1; fx.damage(up(next, 7), 1 + i % 9, '#127a22'); }
-        animate(r.model, time, walking);
-      });
-      for (const t of standing.filter(b => b.type === 'tower')) {
-        t.cool = (t.cool ?? 0.5) - dt;
-        const prey = raiders.find(r => Math.hypot(r.model.position.x - t.x, r.model.position.z - t.z) < towerRange(t.level));
-        if (prey && t.cool <= 0) {
-          t.cool = 1;
-          fx.shoot('arrow', up(t, 7), () => up(prey.model.position, 1.5), () => fx.damage(up(prey.model.position, 3.5), 5 + t.level * 3, '#d11a1a'));
-        }
-      }
-      fx.update(dt);
-      const left = Math.max(0, Math.ceil(outcome.seconds - time));
-      $('#battleInfo').textContent = `🛡️ Your base is under attack! · ⏱ ${left}s · Do not refresh or leave`;
+      fx.update(dt * speed);
+      const alive = list => list.filter(u => u.hp > 0).length;
+      $('#battleInfo').textContent = `🔴 ${alive(sim.raiders)} enemies · 🟢 ${alive(sim.defenders)} defenders · ⏱ ${Math.max(0, Math.ceil(TIME_LIMIT - sim.time))}s`;
       renderer.render(scene, view.camera);
-      if (time >= outcome.seconds) return done();
+      if (result) return done(result);
       frameId = requestAnimationFrame(loop);
     };
     frameId = requestAnimationFrame(loop);

@@ -1,5 +1,5 @@
 // Finds a walking route for battle creatures. They only break a wall when there is no way round.
-const MIN = -30, SIZE = 61, REACH = 1.1;
+const MIN = -36, SIZE = 73, REACH = 1.1;
 const WALL = 1000, SOLID = 5000; // extra cost of stepping into these
 export const distanceTo = (p, b) => Math.hypot(Math.max(0, Math.abs(p.x - b.x) - b.half), Math.max(0, Math.abs(p.z - b.z) - b.half));
 
