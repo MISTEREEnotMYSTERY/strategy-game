@@ -31,6 +31,7 @@ export function createMissions({ minutes, onSpend, getCreatures, getPicture, get
     try {
       data = await call(name, args);
       await onSpend();
+      setTimeout(enforce); // a new trip brings its question straight away
       return data;
     } catch (e) {
       toast(`${e.message} Check before trying again.`);
@@ -121,7 +122,16 @@ export function createMissions({ minutes, onSpend, getCreatures, getPicture, get
     render();
     toast(m?.status === 'done' ? `${'⭐'.repeat(m.stars) || 'No stars'} ${m.percent}% destroyed. Collect your loot below.` : 'The battle was lost.');
   }
+  // Unanswered forest questions cannot be skipped, even by refreshing.
+  const unanswered = m => m.kind === 'forest' && m.status === 'active' && !m.solved && m.attempts < 3;
+  function enforce() {
+    const m = data?.missions.find(unanswered);
+    if (m && !$('#mquiz').open && $('#intel').hidden && !document.body.classList.contains('battling')) ask(m);
+  }
+  $('#mquiz').addEventListener('cancel', e => { if (!$('#mqForm').hidden) e.preventDefault(); });
+  $('#mquiz').addEventListener('close', () => setTimeout(enforce));
   function ask(m) {
+    $('#mqClose').hidden = true;
     const start = wrap(Math.floor(m.started)), finish = wrap(start + m.duration);
     const q = { type: m.q_type, start, finish, duration: m.duration, answer: m.q_type === 'finish' ? finish : m.duration };
     asking = { id: m.id, q };
@@ -139,18 +149,22 @@ export function createMissions({ minutes, onSpend, getCreatures, getPicture, get
     const { q, id } = asking, parsed = (q.type === 'finish' ? parseTime : parseDuration)($('#mqAnswer').value);
     if (!parsed.ok) return void ($('#mqMsg').textContent = parsed.reason);
     const r = await send('answer_mission', { p_id: id, p_value: parsed.value });
-    if (!r) return void ($('#mqMsg').textContent = 'That could not be checked. Close and try again.');
+    if (!r) {
+      $('#mqClose').hidden = !!data.missions.find(m => m.id === id && unanswered(m));
+      return void ($('#mqMsg').textContent = 'That could not be checked. Please try again.');
+    }
     const over = r.correct || r.attempts >= 3;
     const solution = q.type === 'finish' ? formatTime(q.answer) : formatDuration(q.answer);
     $('#mqMsg').textContent = r.correct ? `Correct! +${r.reward} min of time potion.`
       : over ? `The answer is ${solution}` : `Not yet. ${hint(q, parsed.value)} Attempts left: ${3 - r.attempts}`;
-    if (over) { $('#mqForm').hidden = true; $('#mqTimeline').innerHTML = timeline(q); }
+    if (over) { $('#mqClose').hidden = false; $('#mqForm').hidden = true; $('#mqTimeline').innerHTML = timeline(q); }
   };
   async function load() {
     try {
       if (!types.length) types = (await supabase.from('creature_types').select('*')).data || [];
       data = await call('mission_board');
       render();
+      enforce();
     } catch (e) { toast('Missions could not be loaded.'); }
   }
   $('#missionBtn').onclick = () => { $('#board').showModal(); render(); load(); };
@@ -162,6 +176,7 @@ export function createMissions({ minutes, onSpend, getCreatures, getPicture, get
     away,
     tick(m) {
       minutes = m;
+      enforce();
       if (Math.floor(m / 720) !== batch) { batch = Math.floor(m / 720); load(); }
       if (performance.now() - shown > 9000) { shown = performance.now(); if (!$('#mquiz').open) render(); }
       else if (data) bars();

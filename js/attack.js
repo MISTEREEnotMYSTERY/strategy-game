@@ -16,7 +16,10 @@ export function createAttacks({ minutes, onSpend, getPicture }) {
     const start = wrap(attack.planned - attack.duration);
     return { type: 'start', duration: attack.duration, finish: wrap(attack.planned), start, answer: start };
   };
+  // While the report is up, nothing behind it can be tapped or focused.
+  const block = on => [...document.body.children].forEach(el => { if (!['intel', 'clock'].includes(el.id)) el.inert = on; });
   function close() {
+    block(false);
     $('#intel').hidden = true;
     document.body.classList.remove('intel');
   }
@@ -26,7 +29,7 @@ export function createAttacks({ minutes, onSpend, getPicture }) {
     const o = attack.outcome;
     $('#intelBody').textContent = incoming
       ? `Attack strength: ${attack.strength}.\nArrival: ${formatTime(attack.arrival)}${attack.delay ? ` (delayed ${formatDuration(attack.delay)})` : ''}\nJourney: ${formatDuration(attack.duration)}`
-      : o.won && !o.forfeit ? `You kept all your resources and gained ${o.loot} gold and wood (if there was room).`
+      : o.won && !o.forfeit ? `You kept all your resources${o.loot ? ` and won ${o.loot} ${({ gold: '🪙 gold', wood: '🪵 wood', stone: '🪨 stone', food: '🌾 food' })[o.resource]}` : '. Storage was full, so no bonus fitted'}.`
         : `${o.forfeit ? 'The battle was abandoned. ' : ''}Lost: ${o.lost.gold} gold, ${o.lost.wood} wood, ${o.lost.stone} stone, ${o.lost.food} food. Your buildings and creatures are safe.`;
     showArmy();
     if (!incoming) $('#intelMsg').textContent = ''; // clear the question's feedback
@@ -36,23 +39,29 @@ export function createAttacks({ minutes, onSpend, getPicture }) {
     $('#intelTimeline').innerHTML = incoming && !open ? timeline(question()) : '';
     if (open) $('#intelMsg').textContent = `Attempts left: ${3 - attack.attempts}. A correct answer delays the enemy. Get it early to ambush them too.`;
     $('#intelClose').textContent = incoming ? 'Prepare my defences' : 'Close';
+    $('#intelClose').hidden = open; // the question must be answered first
+    block(true);
     $('#intel').hidden = false;
     document.body.classList.add('intel');
     document.querySelectorAll('dialog[open]').forEach(d => d.close()); // the report blocks everything
   }
   // Enemy creatures by name, highest level first, with pictures.
   function showArmy() {
-    const groups = new Map();
-    if (attack.status === 'incoming') for (const u of [...attack.army].sort((a, b) => a.type.localeCompare(b.type) || b.level - a.level))
-      groups.set(`${u.type}:${u.level}`, [...(groups.get(`${u.type}:${u.level}`) || []), u]);
     let missing = false;
-    $('#intelArmy').replaceChildren(...[...groups.values()].map(list => {
-      const [u] = list, card = document.createElement('figure'), img = new Image(), src = getPicture(u.type, u.level);
-      if (src) img.src = src; else missing = true;
-      img.alt = '';
-      card.append(img, `${u.type[0].toUpperCase()}${u.type.slice(1)} Lv ${u.level} ×${list.length}`);
-      return card;
-    }));
+    const cards = (units, ambushed) => {
+      const groups = new Map();
+      for (const u of [...units].sort((a, b) => a.type.localeCompare(b.type) || b.level - a.level))
+        groups.set(`${u.type}:${u.level}`, [...(groups.get(`${u.type}:${u.level}`) || []), u]);
+      return [...groups.values()].map(list => {
+        const [u] = list, card = document.createElement('figure'), img = new Image(), src = getPicture(u.type, u.level);
+        if (src) img.src = src; else missing = true;
+        img.alt = '';
+        card.append(img, `${u.type[0].toUpperCase()}${u.type.slice(1)} Lv ${u.level} ×${list.length}`);
+        if (ambushed) { card.className = 'gone'; card.append(Object.assign(document.createElement('b'), { textContent: '✖ Ambushed' })); }
+        return card;
+      });
+    };
+    $('#intelArmy').replaceChildren(...(attack.status === 'incoming' ? [...cards(attack.army), ...cards(attack.removed_army || [], true)] : []));
     if (missing) setTimeout(() => !$('#intel').hidden && showArmy(), 1000); // pictures still being drawn
   }
   async function refresh(name = 'attack_status', args) {
@@ -103,7 +112,7 @@ export function createAttacks({ minutes, onSpend, getPicture }) {
     const answer = parseTime($('#intelAnswer').value);
     if (!answer.ok) return void ($('#intelMsg').textContent = answer.reason);
     const q = question(), r = await refresh('answer_attack', { p_id: attack.id, p_value: answer.value });
-    if (!r) return;
+    if (!r) { await refresh(); if (attack) report(); return; }
     $('#intelAnswer').value = '';
     report();
     $('#intelMsg').textContent = r.correct ? `Correct! The enemy is delayed by ${formatDuration(r.bonus)}.${r.ambushed ? ` Your ambush removed ${r.ambushed} enemy creature${r.ambushed > 1 ? 's' : ''}!` : ''}`
