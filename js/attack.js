@@ -1,0 +1,113 @@
+// Spy report, countdown and incoming battles. The database decides every result.
+import { call } from './store.js';
+import { toast } from './ui.js';
+import { replayDefence } from './defence.js';
+import { formatTime, formatDuration, wrap } from './maths/time.js';
+import { parseTime } from './maths/answers.js';
+import { timeline } from './maths/timeline.js';
+import { hint } from './maths/attempts.js';
+
+const $ = s => document.querySelector(s);
+export function createAttacks({ minutes, onSpend, getBuildings }) {
+  let attack = null, at = performance.now(), running = false, busy = false, checked = 0, reported = null, fighting = false;
+  const estimate = () => minutes + (running ? Math.min((performance.now() - at) / 1000, 10) : 0);
+  // The question uses the arrival before any delay.
+  const question = () => {
+    const start = wrap(attack.planned - attack.duration);
+    return { type: 'start', duration: attack.duration, finish: wrap(attack.planned), start, answer: start };
+  };
+  function close() {
+    $('#intel').hidden = true;
+    document.body.classList.remove('intel');
+  }
+  function report() {
+    const counts = {};
+    for (const u of attack.army) counts[`${u.type[0].toUpperCase()}${u.type.slice(1)} Lv ${u.level}`] = (counts[`${u.type[0].toUpperCase()}${u.type.slice(1)} Lv ${u.level}`] || 0) + 1;
+    const incoming = attack.status === 'incoming';
+    $('#intelTitle').textContent = incoming ? `🕵️ Spy report: ${attack.enemy} is coming!` : attack.status === 'won' ? '🏆 Your Town Hall stood!' : '💥 Your base was overrun';
+    const o = attack.outcome;
+    $('#intelBody').textContent = incoming
+      ? `Army: ${Object.entries(counts).map(([k, n]) => `${n} × ${k}`).join(', ')}. Attack strength: ${attack.strength}.\nArrival: ${formatTime(attack.arrival)}${attack.delay ? ` (delayed ${attack.delay} min)` : ''}\nJourney: ${formatDuration(attack.duration)}`
+      : o.won && !o.forfeit ? `You kept all your resources and gained ${o.loot} gold and wood (if there was room).`
+        : `${o.forfeit ? 'The battle was abandoned. ' : ''}Lost: ${o.lost.gold} gold, ${o.lost.wood} wood, ${o.lost.stone} stone, ${o.lost.food} food. Your buildings and creatures are safe.`;
+    const open = incoming && !attack.solved && attack.attempts < 3;
+    $('#intelForm').hidden = !open;
+    $('#intelQuestion').textContent = !incoming ? '' : `The enemy arrives at ${formatTime(attack.planned)} after travelling for ${formatDuration(attack.duration)}. What time did they set off?`;
+    $('#intelTimeline').innerHTML = incoming && !open ? timeline(question()) : '';
+    if (open) $('#intelMsg').textContent = `Attempts left: ${3 - attack.attempts}. A correct answer delays the enemy.`;
+    $('#intelClose').textContent = incoming ? 'Prepare my defences' : 'Close';
+    $('#intel').hidden = false;
+    document.body.classList.add('intel');
+    document.querySelectorAll('dialog[open]').forEach(d => d.close()); // the report blocks everything
+  }
+  async function refresh(name = 'attack_status', args) {
+    if (busy) return null;
+    busy = true;
+    try {
+      const reply = await call(name, args);
+      attack = reply.attack;
+      return reply;
+    } catch (e) { if (name !== 'attack_status') toast(e.message); return null; }
+    finally { busy = false; }
+  }
+  async function act() {
+    if (!attack || document.body.classList.contains('battling')) return;
+    const key = `${attack.id}:${attack.status}`;
+    if (attack.status === 'incoming' && reported !== key) { reported = key; $('#intelMsg').textContent = ''; report(); }
+    if (attack.status === 'arrived' && !fighting) {
+      fighting = true;
+      close();
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      const stayed = await replayDefence(getBuildings(), attack.army, attack.outcome);
+      for (let tries = 0; tries < 4; tries++) {
+        const reply = await refresh(stayed ? 'finish_attack' : 'attack_status', stayed ? { p_id: attack.id } : undefined);
+        if (reply && attack.status !== 'arrived') break;
+        await new Promise(r => setTimeout(r, 3000));
+      }
+      fighting = false;
+      if (attack.status !== 'arrived') { reported = `${attack.id}:${attack.status}`; report(); await onSpend(); }
+    }
+    // A defeat by refreshing is shown once on the next visit.
+    if ((attack.status === 'lost') && attack.outcome?.forfeit && reported !== key) {
+      let seen; try { seen = localStorage.getItem('kv-forfeit'); } catch { /* show it */ }
+      reported = key;
+      if (seen !== attack.id) { report(); try { localStorage.setItem('kv-forfeit', attack.id); } catch { /* optional */ } await onSpend(); }
+    }
+  }
+  setInterval(() => {
+    const incoming = attack?.status === 'incoming';
+    $('#alert').hidden = !incoming;
+    if (incoming) $('#alert').textContent = `⚠️ Enemy attack in ${formatDuration(Math.max(0, Math.ceil(attack.arrival - estimate())))}`;
+    // Check promptly when the countdown reaches zero.
+    if (incoming && estimate() >= attack.arrival && performance.now() - checked > 3000) { checked = performance.now(); refresh().then(act); }
+  }, 500);
+  $('#alert').onclick = () => attack && report();
+  $('#intelClose').onclick = close;
+  $('#intelForm').onsubmit = async e => {
+    e.preventDefault();
+    const answer = parseTime($('#intelAnswer').value);
+    if (!answer.ok) return void ($('#intelMsg').textContent = answer.reason);
+    const q = question(), r = await refresh('answer_attack', { p_id: attack.id, p_value: answer.value });
+    if (!r) return;
+    $('#intelAnswer').value = '';
+    report();
+    $('#intelMsg').textContent = r.correct ? `Correct! The enemy is delayed by ${r.bonus} min.`
+      : r.attempts >= 3 ? `The answer is ${formatTime(q.answer)}` : `Not yet. ${hint(q, answer.value)} Attempts left: ${3 - r.attempts}`;
+  };
+  call('is_developer').then(yes => {
+    if (!yes) return;
+    $('#devAttack').hidden = false;
+    document.querySelectorAll('[data-attack]').forEach(b => b.onclick = async () => {
+      $('#settings').close();
+      reported = null;
+      if (await refresh('dev_attack', { p_stage: b.dataset.attack })) act();
+    });
+  }).catch(() => {});
+  refresh().then(act);
+  return {
+    tick(m, isRunning = running) {
+      minutes = m; running = isRunning; at = performance.now();
+      if (performance.now() - checked > 8000) { checked = performance.now(); refresh().then(act); }
+    }
+  };
+}
