@@ -13,7 +13,8 @@ const $ = s => document.querySelector(s);
 const LIKES = { boulderback: ['tower'], sparkowl: ['tower'], zipfox: ['townhall'], honeyhauler: ['goldmine', 'lumber', 'farm', 'quarry'] };
 let stage;
 
-function setup() {
+export function setupStage() {
+  if (stage) return stage;
   const canvas = $('#battleCanvas'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const scene = new THREE.Scene();
@@ -24,9 +25,9 @@ function setup() {
   const water = buildWorld(scene); // same environment as home
   const s = { renderer, scene, water, onTap: () => {} };
   s.view = createCamera(canvas, () => ({ hover() {}, grab: () => false, drag() {}, tap: (x, y) => s.onTap(x, y) }));
-  return s;
+  return (stage = s);
 }
-function healthBar(model, y) {
+export function healthBar(model, y) {
   const bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x35d04f, depthTest: false }));
   bar.position.y = y;
   bar.scale.set(2.4, 0.3, 1);
@@ -36,7 +37,7 @@ function healthBar(model, y) {
 
 // army: [{ type, level, name, speed, attack, defence, hp }]. Resolves with the % destroyed.
 export function runBattle(base, army) {
-  stage ??= setup();
+  setupStage();
   const { renderer, scene, view } = stage, group = new THREE.Group(), units = [];
   scene.add(group);
   document.body.classList.add('battling');
