@@ -8,6 +8,7 @@ import { startClock } from './clock.js';
 import './gallery.js';
 import { createCreatures } from './creatures.js';
 import { createMissions } from './missions.js';
+import { createAttacks } from './attack.js';
 import { createEconomy } from './economy.js';
 
 const canvas = document.querySelector('#game');
@@ -102,7 +103,8 @@ async function start() {
   const missions = createMissions({ minutes: game.state.clock_minutes, onSpend: economy.refresh, getCreatures: creatures.list, getPicture: creatures.picture, getFood: economy.food, getPotion: economy.potion });
   let elapsed = 0;
   view.onFrame = dt => { if (moving) creatures.frame(dt, elapsed += dt); };
-  startClock(game.state.clock_minutes, (m, running) => { economy.tick(m, running); creatures.tick(m); missions.tick(m); });
+  const attacks = createAttacks({ minutes: game.state.clock_minutes, onSpend: economy.refresh, getBuildings: () => placement?.all() ?? [] });
+  startClock(game.state.clock_minutes, (m, running) => { economy.tick(m, running); creatures.tick(m); missions.tick(m); attacks.tick(m, running); });
 }
 
 start().catch(err => {
