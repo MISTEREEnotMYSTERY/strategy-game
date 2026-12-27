@@ -131,3 +131,16 @@ The fight runs in the browser, so a skilled student could fake the percentage de
 
 ## Enemy HP (run supabase/migrations/016_enemy_hp.sql once)
 Check: start an attack. An enemy Town Hall has the same HP as yours at that level (see Building guide).
+
+## Balance update (run supabase/migrations/017_balance.sql once)
+Lower creature defence, more food to train, and expeditions now need food.
+
+## Creature stats (run supabase/migrations/018_creature_stats.sql, after 017)
+Card HP is now the battle health.
+
+## Tower damage (run supabase/migrations/019_tower_damage.sql)
++50% for your towers and enemy towers.
+
+## Enemy attacks (run supabase/migrations/020_enemy_attacks.sql once)
+Tune in the attack_settings table. Attacks need a Town Hall.
+Developer test (Settings): Send warning, answer, then Arrive now. Refresh during the battle: it counts as a defeat.
