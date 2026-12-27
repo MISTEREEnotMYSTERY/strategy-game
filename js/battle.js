@@ -6,6 +6,7 @@ import { makeModel } from './models.js';
 import { makeCreature, animate } from './creature-models.js';
 import { BUILDINGS } from './buildings.js';
 import { createEffects } from './effects.js';
+import { addDaylight } from './daylight.js';
 import { towerRange } from './grid.js';
 import { findPath, distanceTo } from './path.js';
 
@@ -21,7 +22,9 @@ export function setupStage() {
   scene.background = new THREE.Color(0x79b84a);
   const sun = new THREE.DirectionalLight(0xffe4b0, 2.2);
   sun.position.set(-40, 70, 25);
-  scene.add(new THREE.HemisphereLight(0xdff3ff, 0x5b7a35, 1.8), sun);
+  const hemi = new THREE.HemisphereLight(0xdff3ff, 0x5b7a35, 1.8);
+  scene.add(hemi, sun);
+  addDaylight({ scene, sun, hemi }); // battles share the time of day
   const water = buildWorld(scene); // same environment as home
   const s = { renderer, scene, water, onTap: () => {} };
   s.view = createCamera(canvas, () => ({ hover() {}, grab: () => false, drag() {}, tap: (x, y) => s.onTap(x, y) }));

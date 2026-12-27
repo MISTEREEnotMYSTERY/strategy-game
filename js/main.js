@@ -9,6 +9,7 @@ import './gallery.js';
 import { createCreatures } from './creatures.js';
 import { createMissions } from './missions.js';
 import { createAttacks } from './attack.js';
+import { addDaylight, setTime } from './daylight.js';
 import { createEconomy } from './economy.js';
 
 const canvas = document.querySelector('#game');
@@ -47,7 +48,8 @@ async function start() {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x79b84a);
-  scene.add(new THREE.HemisphereLight(0xdff3ff, 0x5b7a35, 1.8));
+  const hemi = new THREE.HemisphereLight(0xdff3ff, 0x5b7a35, 1.8);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffe4b0, 2.2);
   sun.position.set(-40, 70, 25);
   sun.castShadow = true;
@@ -56,6 +58,8 @@ async function start() {
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.05;
   scene.add(sun);
+  addDaylight({ scene, sun, hemi, renderer });
+  let gameTime = game.state.clock_minutes, heard = performance.now(), ticking = false;
 
   await step(50);
   const animate = buildWorld(scene);
@@ -91,6 +95,7 @@ async function start() {
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
     if (document.body.classList.contains('battling')) return; // the battle draws instead
+    setTime(gameTime + (ticking ? Math.min((performance.now() - heard) / 1000, 10) : 0));
     view.update(dt);
     view.onFrame?.(dt);
     if (moving) animate(dt, t += dt);
@@ -104,7 +109,7 @@ async function start() {
   let elapsed = 0;
   view.onFrame = dt => { if (moving) creatures.frame(dt, elapsed += dt); };
   const attacks = createAttacks({ minutes: game.state.clock_minutes, onSpend: economy.refresh, getPicture: creatures.picture });
-  startClock(game.state.clock_minutes, (m, running) => { economy.tick(m, running); creatures.tick(m); missions.tick(m); attacks.tick(m, running); });
+  startClock(game.state.clock_minutes, (m, running) => { economy.tick(m, running); creatures.tick(m); missions.tick(m); attacks.tick(m, running); gameTime = m; ticking = running; heard = performance.now(); });
 }
 
 start().catch(err => {
