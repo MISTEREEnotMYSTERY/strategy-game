@@ -158,3 +158,15 @@ body.busy #bulkbar{pointer-events:none;opacity:.6}
 #infoList{display:grid;grid-template-columns:auto auto;gap:4px 12px;text-align:left;font-size:14px}
 #infoList dt{font-weight:bold}
 #infoList dd{margin:0}
+
+#alert{position:fixed;right:10px;top:62px;z-index:15;padding:8px 12px;background:#d62828;color:#fff;border:3px solid #fff;border-radius:10px;font-weight:bold;animation:flash 1s steps(2) infinite}
+@keyframes flash{50%{background:#ff9f1c;color:#2b1400}}
+@media (prefers-reduced-motion:reduce){#alert{animation:none}}
+@media (max-width:700px){#alert{top:96px}}
+#intel{position:fixed;inset:0;z-index:30;background:#1b1008cc;display:flex;overflow:auto;padding:64px 10px 10px}
+#intel>div{margin:auto;width:min(560px,100%);background:#fff1cc;border:3px solid #8a5a2b;border-radius:14px;padding:16px;text-align:center}
+#intelBody{white-space:pre-line}
+#intelAnswer{font-size:16px;padding:8px}
+#intelTimeline svg{width:100%;height:auto}
+#intel button{padding:9px 14px}
+body.intel #clock{z-index:31;top:10px;right:10px;left:auto;bottom:auto}
