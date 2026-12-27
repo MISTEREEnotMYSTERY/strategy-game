@@ -1,6 +1,7 @@
 import { supabase } from './supabase.js';
 
 const MESSAGES = {
+  KV_EARLY: 'The battle is still going.',
   KV_BUSY: 'That creature is busy.',
   KV_TEAM: 'This team does not meet the mission needs.',
   KV_COOLDOWN: 'Your army is still resting.',
