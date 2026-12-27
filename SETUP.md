@@ -144,3 +144,13 @@ Card HP is now the battle health.
 ## Enemy attacks (run supabase/migrations/020_enemy_attacks.sql once)
 Tune in the attack_settings table. Attacks need a Town Hall.
 Developer test (Settings): Send warning, answer, then Arrive now. Refresh during the battle: it counts as a defeat.
+
+## Live defence (run supabase/migrations/021_live_defence.sql once)
+The battle runs in the browser like mission attacks; the database checks timing, session and pays once.
+
+## Spy delays (run supabase/migrations/022_delay_hours.sql)
+5, 3 or 1 game hours (5, 3 or 1 real minutes).
+
+## Ambush rules (run supabase/migrations/023_ambush_rules.sql once)
+Answering is compulsory. Ambush removes 1/5 (min 3), 1/8 (min 2) or 1/10 (min 1).
+Forest questions are compulsory too. A successful defence pays one random resource (not the same twice in a row).
