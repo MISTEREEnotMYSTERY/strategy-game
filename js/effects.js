@@ -43,7 +43,25 @@ function twig() {
 
 export function createEffects(group) {
   let flying = [], numbers = [];
+  let magic = [];
+  const see = color => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.5, depthWrite: false });
   return {
+    // A glowing area that grows in, pulses and fades. Lightning also strikes each target.
+    spell(type, at, radius, targets = []) {
+      const color = { frost: 0x9fe8ff, chain: 0xfff36b, poison: 0x7dd63a, fireball: 0xff6a00, heal: 0x3dff7a, warp: 0x9a6bff }[type];
+      const life = { frost: 10, poison: 6, warp: 10 }[type] || 0.9;
+      const mesh = new THREE.Mesh(type === 'fireball' ? new THREE.SphereGeometry(1, 16, 12) : new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), see(color));
+      mesh.position.set(at.x, 0.6, at.z);
+      group.add(mesh);
+      magic.push({ mesh, radius: radius || 40, life, age: 0 });
+      if (type === 'chain') for (const t of targets) {
+        const points = Array.from({ length: 7 }, (_, i) => new THREE.Vector3(
+          t.x + (i && i < 6 ? Math.random() * 2 - 1 : 0), 14 - i * 2.1, t.z + (i && i < 6 ? Math.random() * 2 - 1 : 0)));
+        const bolt = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color, transparent: true }));
+        group.add(bolt);
+        magic.push({ mesh: bolt, life: 0.5, age: 0 });
+      }
+    },
     // from is a fixed point; to() is re-read so arrows follow a walking creature.
     shoot(kind, from, to, onHit) {
       const mesh = kind === 'arrow' ? arrow() : twig();
@@ -60,6 +78,16 @@ export function createEffects(group) {
       numbers.push({ sprite, age: 0 });
     },
     update(dt) {
+      magic = magic.filter(m => {
+        m.age += dt;
+        if (m.radius) { const s = m.radius * Math.min(1, m.age * 4) * (1 + Math.sin(m.age * 8) * 0.04); m.mesh.scale.set(s, m.mesh.geometry.type === 'SphereGeometry' ? s * 0.5 : 1, s); }
+        m.mesh.material.opacity = 0.45 * Math.min(1, (m.life - m.age) * 2);
+        if (m.age < m.life) return true;
+        group.remove(m.mesh);
+        m.mesh.geometry.dispose();
+        m.mesh.material.dispose();
+        return false;
+      });
       flying = flying.filter(p => {
         p.age += dt;
         const goal = p.to(), k = Math.min(1, p.age / 0.35);

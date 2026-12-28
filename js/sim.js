@@ -2,6 +2,7 @@
 import { findPath, distanceTo } from './path.js';
 import { towerRange, centre } from './grid.js';
 import { BUILDINGS } from './buildings.js';
+import { SPELLS, chooseDefence } from './spells.js';
 
 export const LIKES = { boulderback: ['tower'], sparkowl: ['tower'], zipfox: ['townhall'], honeyhauler: ['goldmine', 'lumber', 'farm', 'quarry'] };
 export const TIME_LIMIT = 120;
@@ -19,10 +20,27 @@ export function createSim(snapshot, emit = () => {}) {
   });
   const raiders = place(snapshot.raiders, 24, 0.5), defenders = place(snapshot.defenders, hall.half + 3, 2);
   const nearest = (from, list) => list.reduce((best, o) => (!best || gap(from, o) < gap(from, best) ? o : best), null);
-  let time = 0, result = null;
+  let time = 0, result = null, rest = 0, clouds = [];
+  const stock = { ...snapshot.spells }, tower = buildings.find(b => b.type === 'sanctum');
+  // The Sanctum casts by itself, at most one spell every 5 seconds.
+  function cast(dt) {
+    for (const c of clouds) if ((c.tick -= dt) <= 0 && c.left > 0) {
+      c.tick = 1; c.left--;
+      for (const r of raiders.filter(r => r.hp > 0 && gap(c, r) <= SPELLS.poison.radius)) { r.hp -= 60; emit('blow', c, r, 60); }
+    }
+    if (!tower || tower.hp <= 0 || (rest -= dt) > 0) return;
+    const spell = chooseDefence(stock, tower, raiders);
+    if (!spell) return;
+    rest = 5;
+    stock[spell.type]--;
+    emit('spell', spell.type, spell.at, spell.hit);
+    if (spell.type === 'frost') spell.hit.forEach(r => r.slowUntil = time + 10);
+    if (spell.type === 'poison') clouds.push({ ...spell.at, tick: 0, left: 6 });
+    if (spell.type === 'chain') spell.hit.forEach(r => { r.hp -= 200; emit('blow', tower, r, 200); });
+  }
 
   function walk(u, goal, dt) {
-    const d = gap(u, goal), s = (u.speed * 0.5 + 1.5) * dt;
+    const d = gap(u, goal), s = (u.speed * 0.5 + 1.5) * dt * (u.slowUntil > time ? 0.6 : 1);
     u.heading = Math.atan2(goal.x - u.x, goal.z - u.z);
     u.walking = true;
     if (d <= s) { u.x = goal.x; u.z = goal.z; return true; }
@@ -40,6 +58,7 @@ export function createSim(snapshot, emit = () => {}) {
   function step(dt) {
     if (result) return result;
     time += dt;
+    cast(dt);
     const guards = defenders.filter(d => d.hp > 0);
     for (const u of raiders.filter(r => r.hp > 0)) {
       u.dt = dt;

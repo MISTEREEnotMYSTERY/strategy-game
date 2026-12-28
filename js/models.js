@@ -107,6 +107,19 @@ const MODELS = {
     add(g, box(2.6, 0.25, 0.25), 0x8b5a2b, 0.6, 4.1, 1.4);
     add(g, box(0.7, 0.6, 0.7), 0xc3c8d0, -0.5, 2.8, 1.4);
   },
+  sanctum(g, level) {
+    add(g, cyl(2.4, 2.7, 0.8, 8), 0x5b4a8a, 0, 0.6, 0);
+    add(g, cyl(1.3, 1.8, 3.6, 6), 0x8b7fc0, 0, 2.6, 0);
+    add(g, cone(1.9, 2.4, 6), 0x3f2d6e, 0, 5.6, 0);
+    for (let i = 0; i < level + 1; i++) { // one more standing stone for each level
+      const a = i / (level + 1) * Math.PI * 2;
+      add(g, box(0.4, 1.6, 0.4), 0xd9d3ff, Math.cos(a) * 2.2, 1.6, Math.sin(a) * 2.2);
+    }
+    const orb = add(g, new THREE.OctahedronGeometry(0.6 + level * 0.15, 0), [0x5ff0ff, 0xff7ad9, 0xffd21f][level - 1], 0, 7.8, 0, false);
+    const ring = add(g, new THREE.TorusGeometry(1.4, 0.1, 6, 20), 0xc9b8ff, 0, 7.8, 0, false);
+    // Spins and bobs while it is on screen.
+    orb.onBeforeRender = () => { const t = performance.now() / 700; orb.rotation.y = t; orb.position.y = 7.8 + Math.sin(t) * 0.3; ring.rotation.set(1.3, t * 0.7, 0); };
+  },
   tower(g) {
     add(g, cyl(1.2, 1.7, 5, 8), 0xbfb8a8, 0, 2.7, 0);
     add(g, cyl(1.7, 1.4, 1, 8), 0x8f8a80, 0, 5.6, 0);

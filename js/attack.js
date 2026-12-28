@@ -8,7 +8,7 @@ import { timeline } from './maths/timeline.js';
 import { hint } from './maths/attempts.js';
 
 const $ = s => document.querySelector(s);
-export function createAttacks({ minutes, onSpend, getPicture }) {
+export function createAttacks({ minutes, onSpend, getPicture, sanctum }) {
   let attack = null, at = performance.now(), running = false, busy = false, checked = 0, reported = null, fighting = false;
   const estimate = () => minutes + (running ? Math.min((performance.now() - at) / 1000, 10) : 0);
   // The question uses the arrival before any delay.
@@ -82,7 +82,8 @@ export function createAttacks({ minutes, onSpend, getPicture }) {
       fighting = true;
       close();
       document.querySelectorAll('dialog[open]').forEach(d => d.close());
-      const result = await runDefence(attack.outcome);
+      await sanctum.refresh();
+      const result = await runDefence({ ...attack.outcome, spells: { ...sanctum.stock() } }, sanctum.use);
       for (let tries = 0; tries < 4; tries++) {
         const reply = await refresh(result ? 'finish_attack' : 'attack_status', result ? { p_id: attack.id, p_won: result.won } : undefined);
         if (reply && attack.status !== 'arrived') break;

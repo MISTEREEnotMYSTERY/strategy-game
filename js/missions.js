@@ -13,7 +13,7 @@ const $ = s => document.querySelector(s);
 const ICONS = { gold: '🪙', wood: '🪵', stone: '🪨', food: '🌾' };
 const loot = r => Object.entries(r).filter(([, v]) => v > 0).map(([k, v]) => `${v} ${ICONS[k]}`).join(' ') || 'nothing';
 
-export function createMissions({ minutes, onSpend, getCreatures, getPicture, getPotion, getFood }) {
+export function createMissions({ minutes, onSpend, getCreatures, getPicture, getPotion, getFood, sanctum }) {
   let data = null, tab = 'forest', busy = false, asking = null, types = [];
   const team = new Set();
   const away = id => !!data?.missions.some(m => m.creature_ids.includes(id) && m.status === 'active' && (m.kind === 'attack' || m.ends > minutes));
@@ -115,7 +115,8 @@ export function createMissions({ minutes, onSpend, getCreatures, getPicture, get
     const battle = reply?.missions.find(m => m.id === reply.battle);
     if (!battle) return;
     $('#board').close();
-    const percent = await runBattle(battle.base, army);
+    await sanctum.refresh();
+    const percent = await runBattle(battle.base, army, sanctum);
     const result = await send(percent === null ? 'mission_board' : 'finish_battle', percent === null ? undefined : { p_id: battle.id, p_percent: percent });
     showResult(result?.missions.find(o => o.id === battle.id));
   }

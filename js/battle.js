@@ -10,6 +10,7 @@ import { addDaylight, makeGlow } from './daylight.js';
 import { glowRadius } from './grid.js';
 import { towerRange } from './grid.js';
 import { findPath, distanceTo } from './path.js';
+import { SPELLS, fireballTargets, healTarget } from './spells.js';
 
 const $ = s => document.querySelector(s);
 const LIKES = { boulderback: ['tower'], sparkowl: ['tower'], zipfox: ['townhall'], honeyhauler: ['goldmine', 'lumber', 'farm', 'quarry'] };
@@ -40,7 +41,7 @@ export function healthBar(model, y) {
 }
 
 // army: [{ type, level, name, speed, attack, defence, hp }]. Resolves with the % destroyed.
-export function runBattle(base, army) {
+export function runBattle(base, army, magic) {
   setupStage();
   const { renderer, scene, view } = stage, group = new THREE.Group(), units = [];
   scene.add(group);
@@ -78,11 +79,43 @@ export function runBattle(base, army) {
     }));
   }
   drawBar();
+  // Offensive spells: pick one, then tap where to cast it.
+  const stock = { ...magic?.stock() };
+  let spell = null, warp = 0, casting = false;
+  function drawSpells() {
+    $('#spells').replaceChildren(...Object.entries(SPELLS).filter(([k, s]) => s.side === 'attack' && stock[k] > 0).map(([k, s]) => {
+      const button = document.createElement('button');
+      button.textContent = `${s.icon} ${s.name} ×${stock[k]}`;
+      button.setAttribute('aria-pressed', String(spell === k));
+      button.onclick = () => { spell = spell === k ? null : k; drawSpells(); };
+      return button;
+    }));
+  }
+  drawSpells();
+  async function castAt(type, at) {
+    casting = true;
+    const paid = await magic.use(type); // used up even if it hits nothing
+    casting = false;
+    if (!paid) return;
+    stock[type]--;
+    spell = null;
+    drawSpells();
+    fx.spell(type, at, SPELLS[type].radius);
+    if (type === 'warp') warp = 10;
+    if (type === 'fireball') fireballTargets(at, buildings).forEach(b => hitBuilding(b, 500, up(b, b.type === 'wall' ? 4 : 7)));
+    const hurt = type === 'heal' && healTarget(at, units);
+    if (hurt) {
+      hurt.life = Math.min(hurt.max, hurt.life + hurt.max * 0.25);
+      hurt.bar.scale.x = 2.4 * hurt.life / hurt.max;
+    }
+  }
   const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), point = new THREE.Vector3();
   stage.onTap = (x, y) => {
     ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), view.camera);
+    if (!ray.ray.intersectPlane(ground, point)) return;
+    if (spell) { if (started && !casting) castAt(spell, { x: point.x, z: point.z }); return; }
     const index = waiting.findIndex(c => key(c) === chosen);
-    if (index < 0 || !ray.ray.intersectPlane(ground, point)) return;
+    if (index < 0) return;
     const [c] = waiting.splice(index, 1), model = makeCreature(c.type, c.level);
     model.position.copy(point);
     group.add(model);
@@ -131,7 +164,7 @@ export function runBattle(base, army) {
       }
       animate(u.model, t, walking);
     }
-    for (const tower of buildings.filter(b => b.dps && b.hp > 0)) {
+    for (const tower of buildings.filter(b => b.dps && b.hp > 0 && warp <= 0)) {
       tower.cool = (tower.cool ?? 0.5) - dt;
       const prey = units.filter(u => u.life > 0 && flat(tower, u.model.position) <= towerRange(tower.level))
         .sort((a, b) => flat(tower, a.model.position) - flat(tower, b.model.position))[0];
@@ -165,6 +198,7 @@ export function runBattle(base, army) {
       document.removeEventListener('visibilitychange', quit);
       scene.remove(group);
       $('#battle').hidden = true;
+      $('#spells').replaceChildren();
       document.body.classList.remove('battling');
       resolve(lost ? null : percent());
     };
@@ -179,7 +213,7 @@ export function runBattle(base, army) {
       renderer.setSize(innerWidth, innerHeight, false);
       view.update(dt);
       stage.water(dt); // moves the ripples onto the river
-      if (started) { time -= dt; step(dt); }
+      if (started) { time -= dt; warp -= dt; step(dt); }
       fx.update(dt);
       const p = percent();
       const stars = '⭐'.repeat(p >= 100 ? 3 : p >= 70 ? 2 : p >= 40 ? 1 : 0);

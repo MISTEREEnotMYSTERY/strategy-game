@@ -7,7 +7,7 @@ import { formatDuration } from './maths/time.js';
 import { makeModel } from './models.js';
 
 const $ = s => document.querySelector(s);
-const topLevel = type => type === 'wall' ? 7 : 6;
+const topLevel = type => ({ wall: 7, sanctum: 3 })[type] || 6;
 const cache = {};
 
 function pictures(type) {
@@ -81,7 +81,7 @@ function show(type) {
       const card = document.createElement('figure'), img = new Image(), text = document.createElement('figcaption');
       img.src = src;
       img.alt = `${BUILDINGS[type].name} level ${i + 1}`;
-      text.textContent = `Level ${i + 1}${i && type !== 'townhall' ? ` · Town Hall ${hallNeeded(type, i)}` : ''}`;
+      text.textContent = `Level ${i + 1}${type === 'sanctum' ? ` · Town Hall ${i + 4}` : i && type !== 'townhall' ? ` · Town Hall ${hallNeeded(type, i)}` : ''}`;
       const open = document.createElement('button');
       open.type = 'button';
       open.setAttribute('aria-label', `${BUILDINGS[type].name} level ${i + 1} details`);

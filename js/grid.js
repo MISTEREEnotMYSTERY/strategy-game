@@ -38,7 +38,7 @@ export function problem(list, b) {
 export function limitFor(list, type) {
   const hall = Math.max(1, ...list.filter(b => b.type === 'townhall').map(b => b.level));
   const each = hall >= 6 ? 5 : hall >= 4 ? 4 : hall >= 2 ? 3 : 2;
-  return type === 'townhall' ? 1 : type === 'wall' ? (each - 1) * 20 : each;
+  return type === 'sanctum' ? (hall >= 4 ? 1 : 0) : type === 'townhall' ? 1 : type === 'wall' ? (each - 1) * 20 : each;
 }
 
 export function storageCap(list) {
@@ -50,10 +50,11 @@ export function storageCap(list) {
 const CAPS = { building: [2, 3, 3, 4, 5, 6], wall: [2, 3, 4, 5, 6, 7] };
 export function maxLevel(list, type) {
   if (type === 'townhall') return 6;
+  if (type === 'sanctum') return Math.max(0, ...list.filter(b => b.type === 'townhall').map(b => b.level - 3));
   const hall = Math.max(1, ...list.filter(b => b.type === 'townhall').map(b => b.level));
   return CAPS[type === 'wall' ? 'wall' : 'building'][hall - 1];
 }
-export const hallNeeded = (type, level) => CAPS[type === 'wall' ? 'wall' : 'building'].findIndex(cap => cap > level) + 1;
+export const hallNeeded = (type, level) => type === 'sanctum' ? level + 4 : CAPS[type === 'wall' ? 'wall' : 'building'].findIndex(cap => cap > level) + 1;
 
 // 5 creatures for each Town Hall level. The database enforces the same rule.
 export const creatureLimit = list => 5 * Math.max(1, ...list.filter(b => b.type === 'townhall').map(b => b.level));

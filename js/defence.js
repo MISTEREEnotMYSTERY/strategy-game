@@ -8,9 +8,10 @@ import { makeGlow } from './daylight.js';
 import { glowRadius } from './grid.js';
 import { BUILDINGS } from './buildings.js';
 import { createSim, TIME_LIMIT } from './sim.js';
+import { SPELLS } from './spells.js';
 
 const $ = s => document.querySelector(s);
-export function runDefence(snapshot) {
+export function runDefence(snapshot, onCast = () => {}) {
   const stage = setupStage(), { renderer, scene, view } = stage, group = new THREE.Group(), fx = createEffects(group), shown = new Map();
   scene.add(group);
   document.body.classList.add('battling');
@@ -22,6 +23,11 @@ export function runDefence(snapshot) {
   stage.onTap = () => {};
   const up = (p, y) => new THREE.Vector3(p.x, y, p.z);
   const sim = createSim(snapshot, (kind, from, to, amount) => {
+    if (kind === 'spell') { // here: from = spell type, to = where, amount = enemies hit
+      fx.spell(from, to, SPELLS[from].radius, amount);
+      onCast(from);
+      return;
+    }
     const building = !!BUILDINGS[to.type], height = building ? 7 : 3.5;
     const number = () => fx.damage(up(to, height), amount, building ? '#127a22' : '#d11a1a');
     if (kind === 'blow') number();

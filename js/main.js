@@ -9,6 +9,7 @@ import './gallery.js';
 import { createCreatures } from './creatures.js';
 import { createMissions } from './missions.js';
 import { createAttacks } from './attack.js';
+import { createSanctum } from './sanctum.js';
 import { addDaylight, setTime } from './daylight.js';
 import { createEconomy } from './economy.js';
 
@@ -105,11 +106,12 @@ async function start() {
   await step(100);
   document.querySelector('#loading').remove();
   const creatures = createCreatures({ scene, minutes: game.state.clock_minutes, onSpend: economy.refresh, getPotion: economy.potion, getBuildings: () => placement?.all() ?? [], isAway: id => missions?.away(id) });
-  const missions = createMissions({ minutes: game.state.clock_minutes, onSpend: economy.refresh, getCreatures: creatures.list, getPicture: creatures.picture, getFood: economy.food, getPotion: economy.potion });
+  const sanctum = createSanctum({ minutes: game.state.clock_minutes, getBuildings: () => placement?.all() ?? [], getPotion: economy.potion, onSpend: economy.refresh });
+  const missions = createMissions({ sanctum, minutes: game.state.clock_minutes, onSpend: economy.refresh, getCreatures: creatures.list, getPicture: creatures.picture, getFood: economy.food, getPotion: economy.potion });
   let elapsed = 0;
   view.onFrame = dt => { if (moving) creatures.frame(dt, elapsed += dt); };
-  const attacks = createAttacks({ minutes: game.state.clock_minutes, onSpend: economy.refresh, getPicture: creatures.picture });
-  startClock(game.state.clock_minutes, (m, running) => { economy.tick(m, running); creatures.tick(m); missions.tick(m); attacks.tick(m, running); gameTime = m; ticking = running; heard = performance.now(); });
+  const attacks = createAttacks({ sanctum, minutes: game.state.clock_minutes, onSpend: economy.refresh, getPicture: creatures.picture });
+  startClock(game.state.clock_minutes, (m, running) => { economy.tick(m, running); creatures.tick(m); missions.tick(m); sanctum.tick(m); attacks.tick(m, running); gameTime = m; ticking = running; heard = performance.now(); });
 }
 
 start().catch(err => {
