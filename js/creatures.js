@@ -46,6 +46,7 @@ export function createCreatures({ scene, minutes, onSpend, getPotion, getBuildin
   }
   function setList(rows) {
     list = rows;
+    for (const [id, actor] of actors) if (!rows.some(c => c.id === id)) { scene.remove(actor.model); actors.delete(id); }
     // Trained creatures appear in the world. New recruits appear when training ends.
     for (const c of list) {
       const old = actors.get(c.id);
@@ -94,6 +95,7 @@ export function createCreatures({ scene, minutes, onSpend, getPotion, getBuildin
     }
     // One question for each training job; it stays until answered.
     if (c && c.q_duration && !c.solved && c.attempts < 3) html += '<button data-act="ask">🧪 Earn potion: answer a question</button>';
+    if (c && !isAway(c.id)) html += '<button data-act="dismiss">👋 Send away</button>';
     el.innerHTML = html;
     el.querySelectorAll('button').forEach(button => {
       const act = button.dataset.act;
@@ -103,7 +105,10 @@ export function createCreatures({ scene, minutes, onSpend, getPotion, getBuildin
         else if (act === 'upgrade') send('upgrade_creature', { p_id: c.id, p_level: c.level }, true);
         else if (act === 'potion') askPotion(getPotion(), left(c)).then(amount => amount &&
           send('use_potion', { p_kind: 'creature', p_id: c.id, p_minutes: amount }, true).then(r => r && toast(`Used ${formatDuration(r.used)} of potion.`)));
-        else ask(c);
+        else if (act === 'dismiss') {
+          if (confirm(`Send ${t.name} (level ${c.level}) away for good? No resources are refunded.`))
+            send('dismiss_creature', { p_id: c.id }).then(r => r && toast(`${t.name} has left your kingdom.`));
+        } else ask(c);
       };
     });
     return el;
