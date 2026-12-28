@@ -2,7 +2,7 @@
 import { distanceTo } from './path.js';
 const T = 2;
 export const SPELLS = {
-  frost: { name: 'Frost Bolt', icon: '❄️', side: 'defence', unlock: 1, radius: 1.5 * T, trigger: 5 * T, text: 'Slows enemies by 40% for 10 s.' },
+  frost: { name: 'Frost Bolt', icon: '❄️', side: 'defence', unlock: 1, radius: 5 * T, trigger: 5 * T, text: 'Slows enemies by 40% for 10 s.' },
   chain: { name: 'Chain Lightning', icon: '⚡', side: 'defence', unlock: 2, radius: 3 * T, trigger: 4 * T, text: '200 damage to up to 5 enemies.' },
   poison: { name: 'Poison Mist', icon: '☠️', side: 'defence', unlock: 3, radius: 1.5 * T, trigger: 5 * T, text: '60 damage a second for 6 s.' },
   fireball: { name: 'Fireball', icon: '🔥', side: 'attack', unlock: 1, radius: 4.5 * T, text: '500 damage to buildings and walls.' },

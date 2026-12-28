@@ -47,7 +47,7 @@ export function runDefence(snapshot, onCast = () => {}) {
     ring.position.y = 0.35; // red ring: enemy, green ring: yours
     model.add(ring);
     group.add(model);
-    shown.set(u, { model, bar: healthBar(model, 3) });
+    shown.set(u, { model, bar: healthBar(model, 3, list === sim.raiders ? 0xff8c1a : undefined) });
   }
   let speed = 1, last = performance.now(), t = 0, frameId;
   const buttons = [...document.querySelectorAll('[data-speed]')];

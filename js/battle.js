@@ -32,8 +32,8 @@ export function setupStage() {
   s.view = createCamera(canvas, () => ({ hover() {}, grab: () => false, drag() {}, tap: (x, y) => s.onTap(x, y) }));
   return (stage = s);
 }
-export function healthBar(model, y) {
-  const bar = new THREE.Sprite(new THREE.SpriteMaterial({ color: 0x35d04f, depthTest: false }));
+export function healthBar(model, y, color = 0x35d04f) {
+  const bar = new THREE.Sprite(new THREE.SpriteMaterial({ color, depthTest: false }));
   bar.position.y = y;
   bar.scale.set(2.4, 0.3, 1);
   model.add(bar);
@@ -56,7 +56,7 @@ export function runBattle(base, army, magic) {
     group.add(model);
     if (b.type === 'wall') model.scale.set(1.3, 1, 1.3); // closes the visual gaps
     if (glowRadius(b.type, b.level)) model.add(makeGlow(glowRadius(b.type, b.level)));
-    return { ...b, max: b.hp, model, half: b.type === 'wall' ? 1.3 : Math.min(def.w, def.d), bar: healthBar(model, b.type === 'wall' ? 4 : 9) };
+    return { ...b, max: b.hp, model, half: b.type === 'wall' ? 1.3 : Math.min(def.w, def.d), bar: healthBar(model, b.type === 'wall' ? 4 : 9, 0xff8c1a) };
   });
   buildings.forEach(b => b.bar.visible = false); // shown once damaged
   const total = buildings.filter(b => b.type !== 'wall').reduce((n, b) => n + b.max, 0);
