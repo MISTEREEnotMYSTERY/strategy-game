@@ -9,8 +9,9 @@ import { timeline } from './maths/timeline.js';
 import { hint } from './maths/attempts.js';
 
 const $ = s => document.querySelector(s);
+const ICONS = { gold: '🪙', wood: '🪵', stone: '🪨', food: '🌾' };
 export function createSanctum({ minutes, getBuildings, getPotion, onSpend }) {
-  let data = null, side = 'defence', checked = 0;
+  let data = null, costs = {}, side = 'defence', checked = 0;
   const level = () => getBuildings().find(b => b.type === 'sanctum' && b.status !== 'constructing')?.level || 0;
   const stock = () => (level() ? data?.stock || {} : {});
 
@@ -18,6 +19,7 @@ export function createSanctum({ minutes, getBuildings, getPotion, onSpend }) {
     try {
       const reply = await call(name, args);
       data = reply.sanctum;
+      costs = reply.costs || costs;
       render();
       return reply;
     } catch (e) { if (name !== 'sanctum_status') toast(e.message); return null; }
@@ -35,9 +37,12 @@ export function createSanctum({ minutes, getBuildings, getPotion, onSpend }) {
     $('#spellList').replaceChildren(...Object.entries(SPELLS).filter(([, s]) => s.side === side).map(([type, s]) => {
       const card = document.createElement('article'), button = document.createElement('button');
       card.innerHTML = `<div class="orb ${type}">${s.icon}</div><h3>${s.name} ×${stock()[type] || 0}</h3><p>${s.text}</p>`;
-      button.disabled = lvl < s.unlock;
-      button.textContent = lvl < s.unlock ? `Needs Sanctum ${s.unlock}` : data?.next_spell === type ? '✔ Brewing next' : 'Brew this';
-      button.onclick = () => act('next', type);
+      const full = held >= Math.max(0, hall - 3), mine = data?.ready_at && data.next_spell === type;
+      const price = Object.entries(costs[type] || {}).map(([k, v]) => `${v} ${ICONS[k]}`).join(' ');
+      button.disabled = lvl < s.unlock || full || !!data?.ready_at;
+      button.textContent = lvl < s.unlock ? `Needs Sanctum ${s.unlock}` : mine ? '⏳ Brewing' : full ? 'Inventory full' : 'Brew this';
+      card.querySelector('p').append(document.createElement('br'), `Cost: ${price}`);
+      button.onclick = async () => { button.disabled = true; if (await act('next', type)) onSpend(); };
       card.append(button);
       return card;
     }));
@@ -81,7 +86,7 @@ export function createSanctum({ minutes, getBuildings, getPotion, onSpend }) {
     use: async type => !!(await act('use', type)),
     tick(m) {
       minutes = m;
-      if (performance.now() - checked > 9000 && (data?.ready_at <= m || (level() && !data?.ready_at))) { checked = performance.now(); refresh(); }
+      if (performance.now() - checked > 9000 && (data?.ready_at <= m || (level() && !data))) { checked = performance.now(); refresh(); }
       else render();
     }
   };
