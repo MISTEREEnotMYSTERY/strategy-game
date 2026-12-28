@@ -17,7 +17,7 @@
 </header>
 <div id="clock">☀️ Day 1, 08:00</div>
 <button id="settingsBtn" aria-label="Settings">⚙️</button>
-<nav id="buildings" aria-label="Buildings"><button id="buildToggle" aria-expanded="false"><span>🔨</span>Build</button><div id="buildList" hidden></div><button id="multi"><span>✋</span>Move Buildings</button><button id="multiUp"><span>⬆️</span>Upgrade Walls</button><button id="zooBtn"><span>🐾</span>Creatures</button><button id="missionBtn"><span>🗺️</span>Missions</button></nav>
+<nav id="buildings" aria-label="Buildings"><button id="buildToggle" aria-expanded="false"><span>🔨</span>Build</button><div id="buildList" hidden></div><button id="multi"><span>✋</span>Move Buildings</button><button id="multiUp"><span>⬆️</span>Upgrade Walls</button><button id="zooBtn"><span>🐾</span>Creatures</button><button id="missionBtn"><span>🗺️</span>Missions</button><button id="sanctumBtn"><span>🔮</span>Spells</button></nav>
 <div id="bulkbar" hidden><p id="bulkMsg" role="status"></p><button id="bulkOk">OK</button> <button id="bulkAll" hidden>Select all</button> <button id="bulkDone">Done</button></div>
 <aside id="panel" hidden>
   <button id="close" aria-label="Close">✕</button>
@@ -70,11 +70,25 @@
 <div id="result" hidden role="dialog" aria-label="Battle result"><div>
   <p id="resultStars"></p><h2 id="resultText"></h2><p id="resultLoot"></p><button id="resultOk">Confirm</button>
 </div></div>
-<div id="battle" hidden><canvas id="battleCanvas" aria-label="Battle map"></canvas><p id="battleInfo" role="status"></p><div id="army"></div><button id="endBattle">End battle</button><div id="speed" hidden><button data-speed="1">×1</button><button data-speed="2">×2</button><button data-speed="3">×3</button><button data-speed="4">×4</button></div></div>
+<div id="battle" hidden><canvas id="battleCanvas" aria-label="Battle map"></canvas><p id="battleInfo" role="status"></p><div id="army"></div><button id="endBattle">End battle</button><div id="spells"></div><div id="speed" hidden><button data-speed="1">×1</button><button data-speed="2">×2</button><button data-speed="3">×3</button><button data-speed="4">×4</button></div></div>
 <dialog id="guideInfo" aria-labelledby="infoTitle">
   <h2 id="infoTitle"></h2>
   <img id="infoImage" alt="">
   <dl id="infoList"></dl>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<dialog id="sanctum" aria-label="Arcane Sanctum">
+  <form method="dialog"><button>✕ Close</button></form>
+  <h2>🔮 Arcane Sanctum</h2>
+  <button data-side="defence">🛡️ Defence spells</button> <button data-side="attack">⚔️ Attack spells</button>
+  <p id="spellCount"></p>
+  <div id="brew" hidden><p id="brewText"></p><progress id="brewBar" max="1"></progress><p><button id="brewAsk">🧠 Answer to brew faster</button> <button id="brewPotion">🧪 Use potion</button></p></div>
+  <div id="spellList"></div>
+</dialog>
+<dialog id="squiz" aria-label="Spell question">
+  <p id="sqText"></p>
+  <form id="sqForm"><input id="sqAnswer" autocomplete="off" placeholder="e.g. 1.30 pm or 13 30" aria-label="Your answer"> <button>Check</button></form>
+  <p id="sqMsg" role="status"></p><div id="sqTimeline"></div>
   <form method="dialog"><button>Close</button></form>
 </dialog>
 <dialog id="confirmRemove"><form method="dialog"><p id="confirmText"></p><button value="no">Keep it</button> <button value="yes">Remove</button></form></dialog>

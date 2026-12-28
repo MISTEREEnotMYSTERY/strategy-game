@@ -157,3 +157,10 @@ Forest questions are compulsory too. A successful defence pays one random resour
 
 ## Journeys and bases (run supabase/migrations/024_journeys_and_bases.sql once)
 Enemy journeys 1 h to 15 h 59 min, strength equal to defence, varied enemy bases.
+
+## Run supabase/migrations/025_dismiss_and_strength.sql once
+Enemy strength 115% of defence. Creatures can be sent away.
+
+## Stage 12: Arcane Sanctum (run supabase/migrations/026_arcane_sanctum.sql once)
+Test: Town Hall 4, build the Sanctum, skip time with developer tools to brew, then attack or "Arrive now".
+Brewing times and boosts are in the sanctum_levels table.
