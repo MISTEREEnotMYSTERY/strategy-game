@@ -154,3 +154,6 @@ The battle runs in the browser like mission attacks; the database checks timing,
 ## Ambush rules (run supabase/migrations/023_ambush_rules.sql once)
 Answering is compulsory. Ambush removes 1/5 (min 3), 1/8 (min 2) or 1/10 (min 1).
 Forest questions are compulsory too. A successful defence pays one random resource (not the same twice in a row).
+
+## Journeys and bases (run supabase/migrations/024_journeys_and_bases.sql once)
+Enemy journeys 1 h to 15 h 59 min, strength equal to defence, varied enemy bases.

@@ -181,3 +181,8 @@ body.intel #clock{z-index:31;top:10px;right:10px;left:auto;bottom:auto}
 #intelArmy .gone{background:#f4c7c3;text-decoration:line-through}
 #intelArmy .gone img{filter:grayscale(1);opacity:.5}
 #intelArmy .gone b{display:block;color:#a51d20}
+
+#result{position:fixed;inset:0;z-index:25;background:#1b1008;display:flex;padding:12px}
+#result>div{margin:auto;width:min(360px,100%);background:#fff1cc;border:3px solid #8a5a2b;border-radius:14px;padding:18px;text-align:center}
+#resultStars{font-size:52px;margin:0;color:#c98a00}
+#resultOk{padding:10px 26px;background:#9fdc76;border:2px solid #3f7f2b;border-radius:8px;font-weight:bold}
