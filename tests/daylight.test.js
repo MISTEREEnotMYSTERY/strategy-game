@@ -19,3 +19,9 @@ test('the sun crosses the sky, so shadows change direction', () => {
   assert.ok(lightAt(960).position[0] < 0);
   assert.deepEqual(lightAt(720).position, lightAt(720 + 1440).position);
 });
+const { glowAt } = await import('../js/daylight.js');
+test('buildings glow only between 6 pm and 6 am', () => {
+  for (const t of [360, 720, 1080]) assert.equal(glowAt(t), 0);
+  assert.ok(glowAt(1140) > 0 && glowAt(300) > 0);
+  assert.equal(glowAt(0), 1);
+});
