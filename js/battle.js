@@ -57,6 +57,7 @@ export function runBattle(base, army) {
     if (glowRadius(b.type, b.level)) model.add(makeGlow(glowRadius(b.type, b.level)));
     return { ...b, max: b.hp, model, half: b.type === 'wall' ? 1.3 : Math.min(def.w, def.d), bar: healthBar(model, b.type === 'wall' ? 4 : 9) };
   });
+  buildings.forEach(b => b.bar.visible = false); // shown once damaged
   const total = buildings.filter(b => b.type !== 'wall').reduce((n, b) => n + b.max, 0);
   const percent = () => Math.floor(100 * buildings.filter(b => b.type !== 'wall').reduce((n, b) => n + b.max - Math.max(0, b.hp), 0) / total + 0.001);
   const key = c => `${c.type}:${c.level}`;
@@ -150,6 +151,7 @@ export function runBattle(base, army) {
     if (target.hp <= 0) return;
     target.hp -= amount;
     fx.damage(top, amount, '#127a22');
+    target.bar.visible = true;
     target.bar.scale.x = 2.4 * Math.max(0, target.hp) / target.max;
     if (target.hp <= 0) {
       target.model.scale.y = 0.12; // rubble
