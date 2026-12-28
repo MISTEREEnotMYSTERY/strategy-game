@@ -35,7 +35,7 @@ export function createAttacks({ minutes, onSpend, getPicture }) {
     if (!incoming) $('#intelMsg').textContent = ''; // clear the question's feedback
     const open = incoming && !attack.solved && attack.attempts < 3;
     $('#intelForm').hidden = !open;
-    $('#intelQuestion').textContent = !incoming ? '' : `The enemy arrives at ${formatTime(attack.planned)} after travelling for ${formatDuration(attack.duration)}. What time did they set off?`;
+    $('#intelQuestion').textContent = !incoming ? '' : `The enemy arrives at ${formatTime(attack.planned)} after a journey of ${formatDuration(attack.duration)}. What is their setting-off time?`;
     $('#intelTimeline').innerHTML = incoming && !open ? timeline(question()) : '';
     if (open) $('#intelMsg').textContent = `Attempts left: ${3 - attack.attempts}. A correct answer delays the enemy. Get it early to ambush them too.`;
     $('#intelClose').textContent = incoming ? 'Prepare my defences' : 'Close';

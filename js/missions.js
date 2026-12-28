@@ -117,19 +117,34 @@ export function createMissions({ minutes, onSpend, getCreatures, getPicture, get
     $('#board').close();
     const percent = await runBattle(battle.base, army);
     const result = await send(percent === null ? 'mission_board' : 'finish_battle', percent === null ? undefined : { p_id: battle.id, p_percent: percent });
-    const m = result?.missions.find(o => o.id === battle.id);
-    $('#board').showModal();
-    render();
-    toast(m?.status === 'done' ? `${'⭐'.repeat(m.stars) || 'No stars'} ${m.percent}% destroyed. Collect your loot below.` : 'The battle was lost.');
+    showResult(result?.missions.find(o => o.id === battle.id));
   }
   // Unanswered forest questions cannot be skipped, even by refreshing.
   const unanswered = m => m.kind === 'forest' && m.status === 'active' && !m.solved && m.attempts < 3;
   function enforce() {
     const m = data?.missions.find(unanswered);
-    if (m && !$('#mquiz').open && $('#intel').hidden && !document.body.classList.contains('battling')) ask(m);
+    if (m && !$('#mquiz').open && $('#result').hidden && $('#intel').hidden && !document.body.classList.contains('battling')) ask(m);
   }
   $('#mquiz').addEventListener('cancel', e => { if (!$('#mqForm').hidden) e.preventDefault(); });
   $('#mquiz').addEventListener('close', () => setTimeout(enforce));
+  // Stars and loot, shown until the player confirms.
+  function showResult(m) {
+    const won = m?.status === 'done';
+    $('#resultStars').textContent = won ? '⭐'.repeat(m.stars) + '☆'.repeat(3 - m.stars) : '☆☆☆';
+    $('#resultText').textContent = won ? `${m.percent}% destroyed` : 'The battle was lost.';
+    $('#resultLoot').textContent = won ? `Resources gained: ${loot(m.rewards)}` : 'No resources gained.';
+    $('#resultOk').disabled = false;
+    $('#result').hidden = false;
+    $('#resultOk').onclick = async () => {
+      $('#resultOk').disabled = true;
+      if (won && Object.values(m.rewards).some(v => v > 0)) {
+        const r = await send('claim_mission', { p_id: m.id });
+        const rest = r?.missions.find(o => o.id === m.id);
+        if (!r || rest?.status !== 'done') toast('Some loot did not fit or was not collected. Find it under Missions > Attack.');
+      }
+      $('#result').hidden = true;
+    };
+  }
   function ask(m) {
     $('#mqClose').hidden = true;
     const start = wrap(Math.floor(m.started)), finish = wrap(start + m.duration);

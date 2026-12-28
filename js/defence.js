@@ -4,6 +4,8 @@ import { setupStage, healthBar } from './battle.js';
 import { makeModel } from './models.js';
 import { makeCreature, animate } from './creature-models.js';
 import { createEffects } from './effects.js';
+import { makeGlow } from './daylight.js';
+import { glowRadius } from './grid.js';
 import { BUILDINGS } from './buildings.js';
 import { createSim, TIME_LIMIT } from './sim.js';
 
@@ -30,6 +32,7 @@ export function runDefence(snapshot) {
     model.position.set(b.x, 0, b.z);
     model.rotation.y = b.rot * Math.PI / 2;
     group.add(model);
+    if (glowRadius(b.type, b.level)) model.add(makeGlow(glowRadius(b.type, b.level)));
     shown.set(b, { model, bar: b.type === 'wall' ? null : healthBar(model, 9) });
   }
   for (const [list, colour] of [[sim.raiders, 0xe03131], [sim.defenders, 0x2f9e44]]) for (const u of list) {
@@ -68,7 +71,7 @@ export function runDefence(snapshot) {
       stage.water(dt);
       for (const [thing, { model, bar }] of shown) {
         if (bar) bar.scale.x = 2.4 * Math.max(0, thing.hp) / thing.max;
-        if (BUILDINGS[thing.type]) { if (thing.hp <= 0) model.scale.y = 0.12; continue; }
+        if (BUILDINGS[thing.type]) { if (thing.hp <= 0) { model.scale.y = 0.12; model.children.forEach(c => c.userData.glow && (c.visible = false)); } continue; }
         model.visible = thing.hp > 0;
         model.position.set(thing.x, 0, thing.z);
         model.rotation.y = thing.heading || 0;

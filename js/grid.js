@@ -60,3 +60,6 @@ export const creatureLimit = list => 5 * Math.max(1, ...list.filter(b => b.type 
 
 // Defence Tower reach in world units: 5 grid squares (levels 1-3), 6 (levels 4-5), 7 (level 6).
 export const towerRange = (level = 1) => (level >= 6 ? 7 : level >= 4 ? 6 : 5) * CELL;
+
+// Night glow radius in world units, or 0 for buildings that do not glow.
+export const glowRadius = (type, level) => (type === 'townhall' ? 8 * CELL : type === 'tower' ? towerRange(level) : 0);

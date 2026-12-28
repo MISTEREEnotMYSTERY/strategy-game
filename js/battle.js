@@ -6,7 +6,8 @@ import { makeModel } from './models.js';
 import { makeCreature, animate } from './creature-models.js';
 import { BUILDINGS } from './buildings.js';
 import { createEffects } from './effects.js';
-import { addDaylight } from './daylight.js';
+import { addDaylight, makeGlow } from './daylight.js';
+import { glowRadius } from './grid.js';
 import { towerRange } from './grid.js';
 import { findPath, distanceTo } from './path.js';
 
@@ -53,6 +54,7 @@ export function runBattle(base, army) {
     model.position.set(b.x, 0, b.z);
     group.add(model);
     if (b.type === 'wall') model.scale.set(1.3, 1, 1.3); // closes the visual gaps
+    if (glowRadius(b.type, b.level)) model.add(makeGlow(glowRadius(b.type, b.level)));
     return { ...b, max: b.hp, model, half: b.type === 'wall' ? 1.3 : Math.min(def.w, def.d), bar: healthBar(model, b.type === 'wall' ? 4 : 9) };
   });
   const total = buildings.filter(b => b.type !== 'wall').reduce((n, b) => n + b.max, 0);
@@ -149,7 +151,10 @@ export function runBattle(base, army) {
     target.hp -= amount;
     fx.damage(top, amount, '#127a22');
     target.bar.scale.x = 2.4 * Math.max(0, target.hp) / target.max;
-    if (target.hp <= 0) target.model.scale.y = 0.12; // rubble
+    if (target.hp <= 0) {
+      target.model.scale.y = 0.12; // rubble
+      target.model.children.forEach(c => c.userData.glow && (c.visible = false));
+    }
   }
   return new Promise(resolve => {
     done = lost => {

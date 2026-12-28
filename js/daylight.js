@@ -18,6 +18,43 @@ export function lightAt(minutes) {
   };
 }
 
+// Glow strength: comes on after 6 pm and fades out before 6 am.
+export function glowAt(minutes) {
+  const t = ((minutes % 1440) + 1440) % 1440;
+  const dark = t >= 1080 ? t - 1080 : t < 360 ? 360 - t : 0;
+  return Math.min(1, dark / 90);
+}
+let glow;
+function glowParts() {
+  return glow ||= (() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 128, height: 128 });
+    const c = canvas.getContext('2d'), fade = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+    fade.addColorStop(0, 'rgba(255,214,120,1)');
+    fade.addColorStop(0.6, 'rgba(255,190,90,.45)');
+    fade.addColorStop(1, 'rgba(255,170,60,0)');
+    c.fillStyle = fade;
+    c.fillRect(0, 0, 128, 128);
+    const material = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true,
+      depthWrite: false, blending: THREE.AdditiveBlending });
+    return { material, geometry: new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2) };
+  })();
+}
+function shine() {
+  if (!glow) return;
+  glow.material.opacity = 0.5 * glowAt(now);
+  glow.material.visible = glow.material.opacity > 0;
+}
+// A circle of light on the ground. It ignores taps.
+export function makeGlow(radius) {
+  const { material, geometry } = glowParts(), light = new THREE.Mesh(geometry, material);
+  light.scale.set(radius, 1, radius);
+  light.position.y = 0.36;
+  light.raycast = () => {};
+  light.userData.glow = true;
+  shine();
+  return light;
+}
+
 const rigs = [];
 let now = 480;
 function apply(rig) {
@@ -39,4 +76,5 @@ export function setTime(minutes) {
   if (Math.abs(minutes - now) < 2) return;
   now = minutes;
   rigs.forEach(apply);
+  shine();
 }

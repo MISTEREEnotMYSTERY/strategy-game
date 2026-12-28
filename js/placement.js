@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { BUILDINGS } from './buildings.js';
-import { CELL, PLOT, isLand, size, centre, originAt, problem, limitFor, towerRange } from './grid.js';
+import { CELL, PLOT, isLand, size, centre, originAt, problem, limitFor, towerRange, glowRadius } from './grid.js';
 import { makeModel } from './models.js';
+import { makeGlow } from './daylight.js';
 import { createBulk, shade } from './bulk.js';
 import { loadGame, saveBuilding, removeBuilding, newId } from './store.js';
 import { toast } from './ui.js';
@@ -111,6 +112,7 @@ export function createPlacement({ scene, camera, onChange, onState, onSpend, get
   const same = (a, b) => a && a.cx === b.cx && a.cz === b.cz && a.rot === b.rot;
   function put(b) {
     const mesh = model(b);
+    if (glowRadius(b.type, b.level)) mesh.add(makeGlow(glowRadius(b.type, b.level)));
     mesh.userData.id = b.id;
     place(mesh, b);
     scene.add(mesh);
