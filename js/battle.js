@@ -137,7 +137,7 @@ export function runBattle(base, army, magic) {
         if (walking) goal = target;
       } else {
         // Plan again only for a new target or when something has been destroyed.
-        const plan = `${buildings.indexOf(target)}:${alive.length}`;
+        const plan = `${buildings.indexOf(target)}:${alive.length - solid.length}`; // target or walls changed
         if (u.plan !== plan) {
           u.plan = plan;
           u.route = findPath(p, target, alive.filter(b => b.type === 'wall'), solid);

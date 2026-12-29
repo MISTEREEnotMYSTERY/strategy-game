@@ -54,12 +54,28 @@ export function createEffects(group) {
       mesh.position.set(at.x, 0.6, at.z);
       group.add(mesh);
       magic.push({ mesh, radius: radius || 40, life, age: 0 });
+      // Thick forked lightning from the sky, with a flash where it hits.
       if (type === 'chain') for (const t of targets) {
-        const points = Array.from({ length: 7 }, (_, i) => new THREE.Vector3(
-          t.x + (i && i < 6 ? Math.random() * 2 - 1 : 0), 14 - i * 2.1, t.z + (i && i < 6 ? Math.random() * 2 - 1 : 0)));
-        const bolt = new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color, transparent: true }));
-        group.add(bolt);
-        magic.push({ mesh: bolt, life: 0.5, age: 0 });
+        const strike = new THREE.Group(), jitter = () => Math.random() * 3 - 1.5;
+        const beam = (from, to, width, shade) => {
+          const part = new THREE.Mesh(new THREE.CylinderGeometry(width, width, from.distanceTo(to), 5), see(shade));
+          part.position.copy(from).add(to).multiplyScalar(0.5);
+          part.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize());
+          strike.add(part);
+        };
+        let last = new THREE.Vector3(t.x + jitter(), 30, t.z + jitter());
+        for (let i = 1; i <= 8; i++) {
+          const next = new THREE.Vector3(t.x + (i < 8 ? jitter() : 0), 30 - i * 3.6, t.z + (i < 8 ? jitter() : 0));
+          beam(last, next, 0.55, 0xffd21f);
+          beam(last, next, 0.2, 0xffffff);
+          if (i % 3 === 0) beam(next, next.clone().add(new THREE.Vector3(jitter() * 2, -3, jitter() * 2)), 0.2, 0xfff36b); // fork
+          last = next;
+        }
+        const flash = new THREE.Mesh(new THREE.SphereGeometry(2.2, 12, 8), see(0xfff9c4));
+        flash.position.set(t.x, 1, t.z);
+        strike.add(flash);
+        group.add(strike);
+        magic.push({ mesh: strike, life: 0.9, age: 0 });
       }
     },
     // from is a fixed point; to() is re-read so arrows follow a walking creature.
@@ -80,6 +96,14 @@ export function createEffects(group) {
     update(dt) {
       magic = magic.filter(m => {
         m.age += dt;
+        if (m.mesh.isGroup) { // lightning flickers, then fades
+          m.mesh.visible = m.age > 0.5 || Math.floor(m.age * 16) % 2 === 0;
+          m.mesh.children.forEach(c => c.material.opacity = Math.min(1, (m.life - m.age) * 2.5));
+          if (m.age < m.life) return true;
+          group.remove(m.mesh);
+          m.mesh.children.forEach(c => { c.geometry.dispose(); c.material.dispose(); });
+          return false;
+        }
         if (m.radius) { const s = m.radius * Math.min(1, m.age * 4) * (1 + Math.sin(m.age * 8) * 0.04); m.mesh.scale.set(s, m.mesh.geometry.type === 'SphereGeometry' ? s * 0.5 : 1, s); }
         m.mesh.material.opacity = 0.45 * Math.min(1, (m.life - m.age) * 2);
         if (m.age < m.life) return true;

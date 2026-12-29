@@ -31,7 +31,8 @@ export function createSim(snapshot, emit = () => {}) {
     if (!tower || tower.hp <= 0 || (rest -= dt) > 0) return;
     const spell = chooseDefence(stock, tower, raiders);
     if (!spell) return;
-    rest = 5;
+    // One at a time: the next spell waits for this one to finish.
+    rest = { chain: 2, poison: 6.5, frost: 5 }[spell.type];
     stock[spell.type]--;
     emit('spell', spell.type, spell.at, spell.hit);
     if (spell.type === 'frost') spell.hit.forEach(r => r.slowUntil = time + 10);
@@ -52,8 +53,22 @@ export function createSim(snapshot, emit = () => {}) {
     u.heading = Math.atan2(victim.x - u.x, victim.z - u.z);
     if ((u.cool -= u.dt) > 0) return;
     u.cool = 1;
+    if (u.slowUntil > time) amount = Math.max(1, Math.round(amount * 0.6)); // Frost Bolt weakens attacks
     victim.hp -= amount;
+    victim.hitBy = u;
     emit(u.type === 'sparkowl' ? 'twig' : 'blow', u, victim, amount);
+  }
+  // Walk to a creature, going round walls (ranged raiders shoot over them).
+  function chase(u, foe, ranged, standing, solid, dt) {
+    if (ranged) return void walk(u, foe, dt);
+    const plan = `foe:${Math.round(foe.x / 2)}:${Math.round(foe.z / 2)}:${standing.length - solid.length}`;
+    if (u.plan !== plan) {
+      u.plan = plan;
+      u.route = findPath(u, { x: foe.x, z: foe.z, half: 0 }, standing.filter(b => b.type === 'wall'), solid);
+    }
+    if (u.route.points.length) { if (walk(u, u.route.points[0], dt)) u.route.points.shift(); }
+    else if (u.route.wall) strike(u, u.route.wall, Math.round(u.attack)); // the only way is through
+    else walk(u, foe, dt);
   }
   function step(dt) {
     if (result) return result;
@@ -64,16 +79,22 @@ export function createSim(snapshot, emit = () => {}) {
       u.dt = dt;
       u.walking = false;
       const ranged = u.type === 'sparkowl';
-      const foe = nearest(u, guards.filter(d => d.hp > 0 && gap(u, d) <= (ranged ? 7 : 2.5)));
-      if (foe) { strike(u, foe, soak(u.attack, foe.defence)); continue; } // defenders must be dealt with first
       const standing = buildings.filter(b => b.hp > 0), solid = standing.filter(b => b.type !== 'wall');
+      // A defender that attacked this raider comes first, however far away, until it is knocked out.
+      if (!(u.foe?.hp > 0)) u.foe = u.hitBy?.hp > 0 ? u.hitBy : null;
+      const foe = u.foe || nearest(u, guards.filter(d => d.hp > 0 && gap(u, d) <= (ranged ? 7 : 2.5)));
+      if (foe) {
+        if (gap(u, foe) <= (ranged ? 7 : 2.5)) strike(u, foe, soak(u.attack, foe.defence));
+        else chase(u, foe, ranged, standing, solid, dt);
+        continue;
+      }
       const liked = solid.filter(b => LIKES[u.type].includes(b.type));
       let target = nearest(u, liked.length ? liked : solid);
       if (!target) continue;
       if (ranged) {
         if (distanceTo(u, target) > 8) { walk(u, target, dt); continue; }
       } else {
-        const plan = `${target.id}:${standing.length}`;
+        const plan = `${target.id}:${standing.length - solid.length}`;
         if (u.plan !== plan) { u.plan = plan; u.route = findPath(u, target, standing.filter(b => b.type === 'wall'), solid); }
         if (u.route.points.length) { if (walk(u, u.route.points[0], dt)) u.route.points.shift(); continue; }
         target = u.route.wall || target;
