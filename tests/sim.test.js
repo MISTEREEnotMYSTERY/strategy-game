@@ -26,3 +26,13 @@ test('a closed wall ring is broken before the Town Hall is hurt', () => {
   const { sim } = run({ base: [hall, ...walls], raiders: [fox, fox, fox], defenders: [] });
   assert.ok(sim.buildings.some(b => b.type === 'wall' && b.hp <= 0));
 });
+test('a raider turns on a defender that attacks it', () => {
+  const owl = { type: 'sparkowl', level: 1, hp: 3000, attack: 24, defence: 5, speed: 0 };
+  const sim = createSim({ base: [hall], raiders: [fox], defenders: [owl] });
+  const [raider] = sim.raiders, [guard] = sim.defenders;
+  Object.assign(raider, { x: 20, z: 0 });
+  Object.assign(guard, { x: 14, z: 0 }); // shoots from 6 away, outside the raider's own reach
+  for (let i = 0; i < 100 && raider.hp > 0; i++) sim.step(0.05);
+  assert.equal(raider.foe, guard);
+  assert.ok(guard.hp < guard.max, 'the raider closed in and hit back');
+});

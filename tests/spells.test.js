@@ -5,7 +5,8 @@ import { createSim } from '../js/sim.js';
 
 const enemy = (x, hp = 300) => ({ x, z: 0, hp });
 test('spells wait for their trigger distance', () => {
-  assert.equal(chooseDefence({ chain: 1 }, { x: 0, z: 0 }, [enemy(9)]), null);
+  assert.equal(chooseDefence({ chain: 1 }, { x: 0, z: 0 }, [enemy(11)]), null);
+  assert.deepEqual(chooseDefence({ poison: 1 }, { x: 0, z: 0 }, [enemy(9)]).at, { x: 0, z: 0 });
   assert.equal(chooseDefence({ frost: 1 }, { x: 0, z: 0 }, [enemy(9)]).type, 'frost');
   assert.equal(chooseDefence({}, { x: 0, z: 0 }, [enemy(1)]), null);
 });
@@ -26,4 +27,13 @@ test('the sanctum casts each stocked spell once', () => {
   }, (kind, from) => kind === 'spell' && cast.push(from));
   while (!sim.step(0.05));
   assert.ok(cast.length >= 1 && cast.length <= 2);
+});
+test('a frozen raider hits for 60%', () => {
+  const hall = { id: 'h', type: 'townhall', level: 4, cx: -8, cz: 0, rot: 0, hp: 4000, dps: 0 };
+  const hits = [];
+  const sim = createSim({ base: [hall], raiders: [{ type: 'zipfox', level: 1, hp: 270, attack: 30, defence: 4, speed: 9 }], defenders: [] },
+    (kind, from, to, amount) => hits.push(amount));
+  sim.raiders[0].slowUntil = 1000;
+  while (hits.length < 1 && sim.time < 60) sim.step(0.05);
+  assert.equal(hits[0], 18);
 });
