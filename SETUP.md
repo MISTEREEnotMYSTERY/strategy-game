@@ -164,3 +164,11 @@ Enemy strength 115% of defence. Creatures can be sent away.
 ## Stage 12: Arcane Sanctum (run supabase/migrations/026_arcane_sanctum.sql once)
 Test: Town Hall 4, build the Sanctum, skip time with developer tools to brew, then attack or "Arrive now".
 Brewing times and boosts are in the sanctum_levels table.
+
+## Sanctum costs (run supabase/migrations/027_sanctum_costs.sql)
+
+## Spell costs (run supabase/migrations/028_spell_costs.sql once)
+
+## Run supabase/migrations/029_bases_and_expeditions.sql once
+
+## Enemy strength (run supabase/migrations/030_enemy_strength.sql)
